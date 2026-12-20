@@ -87,7 +87,7 @@ fn python_env_render(probe_ms): i64 {
     var root = find_ancestor_with(cwd, "/.python-version");
     if (root != 0) { return python_env_read_pin(root); }
     if (probe_ms == 0) { return 0; }
-    var tool = find_in_path("python3");
-    if (tool == 0) { tool = find_in_path("python"); }
+    var tool = path_which("python3");
+    if (tool == 0) { tool = path_which("python"); }
     return python_env_probe(cwd, tool, probe_ms);
 }

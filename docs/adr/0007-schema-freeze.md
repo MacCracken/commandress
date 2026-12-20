@@ -117,6 +117,8 @@ Unknown flags currently fall through to left-side default. **Reserved**: `--side
 | `$VIRTUAL_ENV` | path | python_env segment |
 | `$USER` | string | user segment fallback |
 
+> **Update 2026-12-20** (annotation, not a revision): since 1.7.0 the `$PATH` lookup is the stdlib's `path_which`, and the version probes use it too. Absolute entries only, as above. Only a regular file counts now, so a directory named like the tool is passed over.
+
 ### 6. Env-var contract — what cmdrs writes
 
 `cmdrs` does **not** modify the environment of its calling shell. Output is stdout only.

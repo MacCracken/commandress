@@ -138,5 +138,5 @@ fn rustup_env_render(probe_ms): i64 {
     var pinned = rustup_env_for(cwd);
     if (pinned != 0) { return pinned; }
     if (probe_ms == 0) { return 0; }
-    return rustup_env_probe(cwd, find_in_path("rustup"), probe_ms);
+    return rustup_env_probe(cwd, path_which("rustup"), probe_ms);
 }

@@ -24,6 +24,8 @@ Two CI steps enforce this, and they measure different things:
 
 **THP matters more than any code path.** The allocator's 256 MB chunk is aligned to a huge page, so on an `always` host the first heap touch zeroed 2 MB, and `args_init`'s 2 MB buffer moved into a second page. That was 107 µs, more than the rest of the program put together, until `thp_opt_out()` at 1.2.3. On a `madvise` host it never applied.
 
+**Real cold start on macOS at 1.7.0**, on an Apple M5 Pro with macOS 27.2.1: **1,818 µs** with no config, **1,928 µs** with the largest theme. An empty native program takes 1,766 µs there, so about 50 µs of that is this program. Medians of 1,500 interleaved runs. macOS takes far longer than Linux to start any process, and the same 5 ms budget covers it. With a `vcs` probe that is not cached, and a native stand-in for `sit`, the whole run takes 3.7 to 3.9 ms. `render_prompt` is 23.71 µs. `history.csv` holds the Linux host's rows only, so the two are never compared.
+
 ## Per-segment
 
 Numbers from the **v1.1.6** run (Linux 7.1.9-arch1-2, x86_64, dev host). The 6.5.x harness subtracts a measured timer floor (~1.3 µs per clock read) from every sample. Captured by `cyrius bench tests/commandress.bcyr`; historical series in [`benchmarks/history.csv`](benchmarks/history.csv).

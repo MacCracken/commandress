@@ -13,7 +13,7 @@ Return code is the segment-side contract:
 | Return    | Meaning                          | Caller does          |
 |-----------|----------------------------------|----------------------|
 | `>= 0`    | bytes captured into `buf`        | parse / render       |
-| `-1`      | system error (pipe/fork/epoll)   | render empty         |
+| `-1`      | system error (pipe/fork/poll)    | render empty         |
 | `-2`      | exceeded `budget_ms`, child killed | render empty       |
 
 The 0/-1/-2 split lets callers distinguish "the command succeeded with no output" from "the command was killed" — both render empty, but the -2 path is the watchdog firing and is worth surfacing in `--debug` mode (added in a later slot).
@@ -23,21 +23,20 @@ The 0/-1/-2 split lets callers distinguish "the command succeeded with no output
 1. `pipe(2)` → read + write fds.
 2. `fork(2)`.
    - Child: `dup2` write-fd → stdout, open `/dev/null` → dup2 → stderr, `execve(cmd_path, argv, envp)`. On execve failure, `exit(127)`.
-   - Parent: close write-fd, set up epoll on read-fd.
+   - Parent: close write-fd.
 3. `clock_now_ms()` baseline; `deadline_ms = now + budget_ms`.
 4. Loop:
    - `remaining = deadline_ms - clock_now_ms()`. If `<= 0` → timeout.
-   - `epoll_wait(timeout=remaining)` for `EPOLLIN`. `EINTR` loops, because a stop and continue raises it even with no handler installed, and the loop re-reads the clock.
-   - If `nev == 0` → timeout.
+   - `fd_wait_ready(rfd, 0, remaining)`, the stdlib's one-fd `poll(2)`. `EINTR` loops, because on Linux a stop and continue raises it even with no handler installed, and the loop re-reads the clock. macOS raises it only for a caught signal, and `cmdrs` catches none.
+   - If it returns 0 → timeout. A hangup counts as ready, and the read then sees EOF.
    - If readable → `read(buf + total, buflen - total)`. If `n <= 0` → EOF / child closed pipe, done. Else accumulate and loop.
 5. Always, on every exit: `kill(pid, SIGKILL)`, close fds, then a short bounded reap that never blocks. See below.
 
-## Why epoll, not poll/select
+## Why poll, not epoll
 
-`lib/syscalls.cyr` exposes `sys_epoll_create` / `_ctl` / `_wait` and not bare `poll`/`select`. Both syscalls are available in the kernel; commandress could open-code `poll(2)` but the existing wrapper surface is the right tool to use. The trade is:
+Until 1.7.0 this was epoll, because `lib/syscalls.cyr` wrapped epoll and not `poll`. macOS has no epoll, and cyrius has since added `fd_wait_ready`, so one loop now serves both ([ADR 0018](../adr/0018-macos-is-a-host-target.md)). For a single fd, `poll` is also less work: there is no second fd to create, arm and close, and one fewer way to fail.
 
-- **Plus**: a one-fd watch is what epoll is designed for, and reusing the wrappers means no new syscall numbers to plumb.
-- **Minus**: epoll has a 1 ms timeout floor (`epoll_pwait2` lifts this with a `timespec` argument, but isn't wrapped in stdlib today). Sub-millisecond per-segment budgets land in M6 alongside parallel segment evaluation; until then, `budget_ms < 1` clamps to 1.
+The timeout is whole milliseconds, as it was with epoll, so `budget_ms < 1` clamps to 1.
 
 ## What the watchdog does NOT do
 
@@ -53,7 +52,7 @@ The watchdog's budget is per call, and a shellout that exceeds the whole-prompt 
 
 ## Nothing after the loop may block
 
-The budget is enforced by `epoll_wait`, so it stops applying the moment the loop exits.
+The budget is enforced by the poll, so it stops applying the moment the loop exits.
 Everything after that point has to finish on its own, and this has been got wrong twice:
 
 | Exit | Who could hang us | Fixed by |
@@ -68,7 +67,8 @@ A `sit` holding a file on a FUSE mount that never answered `FLUSH` parked `cmdrs
 `do_wait` with no deadline, and a ptrace helper held it for 6 s against a 5 ms budget.
 
 `_shellout_reap` tries `WNOHANG` five times over about half a millisecond, which is what a
-normal exit takes, then gives up. `cmdrs` exits a moment later, and init collects the child.
+normal exit takes, then gives up. On macOS the naps between tries are 1 ms, because the stdlib
+builds `sys_nanosleep` from a millisecond wait there and 100 µs rounds to none. `cmdrs` exits a moment later, and init collects the child.
 
 **Order after the loop: kill, close, reap.** Measured at the 2026-08-26 audit, with `close`
 and the wait swapped, the suite hung and was killed at 45 s. As shipped, a child flooding
@@ -76,9 +76,9 @@ and the wait swapped, the suite hung and was killed at 45 s. As shipped, a child
 `test_shellout_oversized_child_does_not_hang`,
 `test_shellout_eof_with_live_child_does_not_hang` and `test_shellout_reap_does_not_block`.
 
-## Cross-arch surface
+## Across targets
 
-`sys_epoll_wait` is x86-specific in `lib/syscalls_x86_64_linux.cyr` (the aarch64 peer exposes the same wrapper via `lib/syscalls_aarch64_linux.cyr`). The watchdog code itself is arch-agnostic — it calls the wrapper, not the syscall number directly. Cross-arch builds work via Cyrius's arch-dispatched include selector.
+`shellout_capture` calls wrappers only, so the same code runs on x86_64 Linux and arm64 macOS. The reap nap above is its one target guard. On agnos the function is a stub, because `cmdrs` cannot run `sit` there.
 
 ## Replaces (history)
 

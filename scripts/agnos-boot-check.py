@@ -122,8 +122,8 @@ KERNELONLY = mutant("kernelonly", "src/pathlookup.cyr",
                     '    return cwd_from_pwd(getenv("PWD"), buf, cap);\n', "    return 0;\n")
 PWDONLY = mutant("pwdonly", "src/pathlookup.cyr", GETCWD, "    var n = 0 - 1;\n")
 NOGUARD = mutant("noguard", "src/fslookup.cyr",
-                 "    var afd = file_open(path, PIN_O_NOFOLLOW, 0);\n",
-                 "    return file_read_all(path, buf, cap);\n    var afd = file_open(path, PIN_O_NOFOLLOW, 0);\n")
+                 "    var afd = file_open(path, O_NOFOLLOW, 0);\n",
+                 "    return file_read_all(path, buf, cap);\n    var afd = file_open(path, O_NOFOLLOW, 0);\n")
 
 # ---- the image: a copy of agnos's rootfs, the binaries, and the fixtures, as ext2 ----
 subprocess.run(["cp", "-a", ROOTFS, SEED], check=True)

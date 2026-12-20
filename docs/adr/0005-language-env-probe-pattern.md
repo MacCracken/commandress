@@ -84,3 +84,5 @@ A few constraints frame the choice:
 - `src/fslookup.cyr` — shared `find_ancestor_with` + `read_trimmed_file_at`.
 - `src/pathlookup.cyr` — shared `find_in_path` (used by the shellout layer).
 - `src/shellout.cyr` — the fork+pipe+epoll watchdog all shellout-backed segments share.
+
+> **Update 2026-12-20** (annotation, not a revision): since 1.7.0 the lookup is the stdlib's `path_which`, and the watchdog waits with `poll`, not epoll ([ADR 0018](0018-macos-is-a-host-target.md)).

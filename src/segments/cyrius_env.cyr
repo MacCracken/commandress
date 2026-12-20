@@ -12,8 +12,8 @@
 #   3. empty                      — no project / no version source
 #
 # The shellout fallback exists so that early-stage Cyrius projects
-# without a VERSION file still light up a useful segment. It uses the
-# shared `find_in_path` + `shellout_capture` watchdog — same 5 ms budget
+# without a VERSION file still light up a useful segment. It uses
+# `path_which` and the `shellout_capture` watchdog — same 5 ms budget
 # as `vcs`, since `cyrius --version` is a stat+print and shouldn't
 # touch the disk for repo scanning the way `sit status` does.
 #
@@ -71,7 +71,7 @@ fn cyrius_env_parse_version(buf, n): i64 {
 # Shellout fallback: `cyrius --version` via the shared watchdog. Empty
 # render on missing-from-PATH, timeout, or parse failure.
 fn _cyrius_env_shellout(): i64 {
-    var cyrius_path = find_in_path("cyrius");
+    var cyrius_path = path_which("cyrius");
     if (cyrius_path == 0) { return 0; }
 
     var argv = alloc(24);

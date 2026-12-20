@@ -13,6 +13,21 @@ cyrius bench tests/commandress.bcyr            # benchmarks
 
 The output binary is `build/cmdrs`.
 
+### On macOS
+
+The same commands build and test it on Apple Silicon. Intel Macs are untested. No macOS binary is
+published, because Gatekeeper blocks a download that is not notarized, so build from source
+([ADR 0018](../adr/0018-macos-is-a-host-target.md)).
+
+- **`vcs` can be blank for the first few prompts after you install or update `sit`.** macOS checks
+  an executable the first time it runs, which takes far longer than the 5 ms budget. It settles by
+  itself. Until then the prompt paints without the branch.
+- **`hostname` is what `uname -n` prints**, often with a `.local` ending.
+- **`user` normally comes from `$USER`**, because `/etc/passwd` lists only system accounts there.
+- **The build warns about `tty_winsize`.** It comes from a vendored library `cmdrs` never calls into,
+  and is harmless.
+- The Linux and agnos builds cannot be made on a Mac: that toolchain emits macOS programs only.
+
 ## Conceptual model
 
 `cmdrs` is **stateless**: it takes shell context as input (env vars + CLI flags), reads its config, and prints one rendered prompt to stdout. The shell calls it once per prompt redraw.

@@ -118,5 +118,5 @@ fn node_env_render(probe_ms): i64 {
     var pinned = node_env_for(cwd);
     if (pinned != 0) { return pinned; }
     if (probe_ms == 0) { return 0; }
-    return node_env_probe(cwd, find_in_path("node"), probe_ms);
+    return node_env_probe(cwd, path_which("node"), probe_ms);
 }

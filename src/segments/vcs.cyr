@@ -15,9 +15,8 @@
 # contract bug + missing stderr dup2 — both fixed upstream in Cyrius
 # 5.11.60. The watchdog (shellout.cyr) replaced the inline path in
 # v0.4.0 alongside the per-segment timeout work carried forward from
-# M2 / M3. The inline `_find_in_path` helper moved to
-# `src/pathlookup.cyr` in v0.5.0 so the M4 language-env probes share
-# one implementation (still pending Cyrius v6.x Item 8 upstream).
+# M2 / M3. The PATH lookup was this repo's own until 1.7.0, and is the
+# stdlib's `path_which` now.
 
 # 1 if `sit status` output holds the clean message as a whole line. A substring scan
 # is not enough: real `sit` lists an untracked name as an indented line, so a repo
@@ -90,7 +89,7 @@ enum VcsCacheTtl {
 # fresh shell pays the fork+exec; subsequent calls within 1 s read the
 # cached cstring from `/tmp/commandress-<uid>/vcs-<hash>`. An empty
 # cached value means "no sit repo / sit not on PATH for this cwd" —
-# we short-circuit the find_in_path + shellout in that case too.
+# we short-circuit the lookup + shellout in that case too.
 fn vcs_render(dirty_marker, budget_ms): i64 {
     # AGNOS: return before declaring anything, and keep the two buffers out of
     # the frame entirely (audit 2026-08-26, A-08).
@@ -128,7 +127,7 @@ fn vcs_render(dirty_marker, budget_ms): i64 {
     }
 
     var result = 0;
-    var sit_path = find_in_path("sit");
+    var sit_path = path_which("sit");
     if (sit_path != 0) {
         var argv = alloc(24);
         store64(argv, sit_path);
@@ -143,7 +142,7 @@ fn vcs_render(dirty_marker, budget_ms): i64 {
     }
 
     # Cache the result keyed by current cwd. Empty result → cache ""
-    # so the next redraw skips find_in_path + shellout too.
+    # so the next redraw skips the lookup + shellout too.
     if (cwd_n > 0) {
         var cwd2 = alloc(cwd_n + 1);
         memcpy(cwd2, &cwd_buf, cwd_n);

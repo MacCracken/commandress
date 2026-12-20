@@ -8,6 +8,10 @@
 # that stock zsh themes set (audit 2026-11-06, T-01, T-02).
 #
 # Needs zsh and bash. A missing shell is a failure, not a pass.
+#
+# `${PS1@P}` needs bash 4.4, and macOS ships 3.2. There the check starts an interactive
+# shell instead and reads the prompt it really paints, which is the same question. Without
+# readline, which would echo the input and cut a prompt wider than the terminal.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,6 +25,12 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/home"
 fails=0
 checks=0
+
+# within <seconds> <command...>: macOS has had no timeout(1) for most of its life.
+within() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
+
+at_p=0
+if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )); then at_p=1; fi
 
 # Each payload would create a file named PWNED in the cwd if it ever ran.
 payloads=(
@@ -38,7 +48,7 @@ check() {
   local shell=$1 before=$2 after=$3 dir=$4 home=${5:-$work/home} expanded
   case "$shell" in
     zsh)
-      expanded="$(cd "$dir" && HOME="$home" COMMANDRESS_BIN="$bin" timeout 20 zsh -f -c "
+      expanded="$(cd "$dir" && HOME="$home" COMMANDRESS_BIN="$bin" within 20 zsh -f -c "
         $before
         source '$root/adapters/zsh.sh'
         $after
@@ -52,7 +62,15 @@ check() {
       }
       ;;
     bash)
-      expanded="$(cd "$dir" && HOME="$home" COMMANDRESS_BIN="$bin" timeout 20 bash --noprofile --norc -c "
+      if (( at_p == 0 )); then
+        printf '%s\n' 'shopt -s expand_aliases' "$before" "source '$root/adapters/bash.sh'" "$after" > "$work/rc"
+        expanded="$(cd "$dir" && printf '%s\n' '[[ $PS1 == "\${_cmdrs_ps1}" ]] || echo PS1-NOT-FIXED' \
+          | HOME="$home" COMMANDRESS_BIN="$bin" within 20 bash --noprofile --noediting --rcfile "$work/rc" -i 2>&1)" || {
+          echo "adapter-check: $shell [$before|$after] failed or hung" >&2
+          fails=$((fails + 1))
+        }
+      else
+      expanded="$(cd "$dir" && HOME="$home" COMMANDRESS_BIN="$bin" within 20 bash --noprofile --norc -c "
         shopt -s expand_aliases
         $before
         source '$root/adapters/bash.sh'
@@ -64,6 +82,7 @@ check() {
         echo "adapter-check: $shell [$before|$after] failed or hung" >&2
         fails=$((fails + 1))
       }
+      fi
       ;;
   esac
   checks=$((checks + 1))

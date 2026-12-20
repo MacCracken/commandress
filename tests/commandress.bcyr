@@ -28,6 +28,7 @@ include "lib/tagged.cyr"
 include "lib/process.cyr"
 include "lib/chrono.cyr"
 include "lib/pwd.cyr"
+include "lib/sys.cyr"
 include "lib/bench.cyr"
 include "lib/args.cyr"
 include "lib/cmdit.cyr"
@@ -44,16 +45,16 @@ include "src/render.cyr"
 var _saved_stdout = 0;
 
 fn _silence_stdout(): i64 {
-    _saved_stdout = syscall(SYS_DUP, STDOUT);
+    _saved_stdout = sys_dup(STDOUT);
     var devnull = file_open("/dev/null", O_WRONLY, 0);
-    if (devnull >= 0) { syscall(SYS_DUP2, devnull, STDOUT); syscall(SYS_CLOSE, devnull); }
+    if (devnull >= 0) { sys_dup2(devnull, STDOUT); sys_close(devnull); }
     return 0;
 }
 
 fn _restore_stdout(): i64 {
     if (_saved_stdout > 0) {
-        syscall(SYS_DUP2, _saved_stdout, STDOUT);
-        syscall(SYS_CLOSE, _saved_stdout);
+        sys_dup2(_saved_stdout, STDOUT);
+        sys_close(_saved_stdout);
     }
     return 0;
 }
@@ -109,7 +110,7 @@ fn bench_config_load(): i64 {
     var path = "docs/themes/commandress.cyml";
     var fd = file_open(path, O_RDONLY, 0);
     if (fd < 0) { return 0; }
-    syscall(SYS_CLOSE, fd);
+    sys_close(fd);
     var b = bench_new("config_load (theme file)");
     var rounds = 20;
     var batch = 50;

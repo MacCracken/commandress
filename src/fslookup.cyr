@@ -40,13 +40,13 @@ fn _marker_exists(path, cl, marker, marker_len): i64 {
     store8(path + cl + marker_len, 0);
     # Existence check. AGNOS has no access(2); it has stat#33
     # (path, pathlen, statbuf) → 0 if the inode exists, and a real ext2 FS,
-    # so marker detection (.git etc.) works natively. Linux uses access F_OK.
+    # so marker detection (.git etc.) works natively. Linux and macOS use access F_OK.
     #ifdef CYRIUS_TARGET_AGNOS
     var stbuf[48];
     if (syscall(SYS_STAT, path, cl + marker_len, &stbuf) == 0) { return 1; }
     #endif
     #ifndef CYRIUS_TARGET_AGNOS
-    if (syscall(SYS_ACCESS, path, 0) == 0) { return 1; }        # F_OK
+    if (sys_access(path, 0) == 0) { return 1; }                 # F_OK
     #endif
     return 0;
 }
@@ -133,7 +133,7 @@ fn find_ancestor_with(start_dir, marker): i64 {
     return find_ancestor_with_either(start_dir, marker, 0, &which);
 }
 
-# 1 if `fd` is a regular file. Linux asks fstat. agnos has no fstat (`sys_fstat` is a hard
+# 1 if `fd` is a regular file. Linux and macOS ask fstat. agnos has no fstat (`sys_fstat` is a hard
 # stub there) and asks fd_kind#111, which agnos 1.57.13 added for this question. A kernel
 # before 1.57.13 cannot answer, and its -1 reads as a file: ext2 and ZFS open nothing else
 # by path, so that loses nothing there, where refusing would lose every pin and the config.
@@ -145,11 +145,13 @@ fn _fd_is_regular(fd): i64 {
     return 0;
     #endif
     #ifndef CYRIUS_TARGET_AGNOS
-    # 144 = sizeof(struct stat) on Linux x86_64 (same as src/cache.cyr). A
-    # smaller frame array would let the kernel write past it.
+    # 144 = sizeof(struct stat) on Linux x86_64 and on macOS, and STAT_BUFSZ (same as
+    # src/cache.cyr). A smaller frame array would let the kernel write past it. The field
+    # offsets differ per target, so they are always the stdlib's STAT_* names. On macOS
+    # st_mode is 16 bits and st_nlink follows it, which the masks here ignore.
     var stbuf[144];
     if (sys_fstat(fd, &stbuf) != 0) { return 0; }
-    var st_mode = load32(&stbuf + 24);                  # struct stat: st_mode @ 24
+    var st_mode = load32(&stbuf + STAT_MODE);
     if ((st_mode & 0xF000) != 0x8000) { return 0; }     # S_IFMT / S_IFREG
     return 1;
     #endif
@@ -181,7 +183,7 @@ fn _read_regular_fd(fd, buf, cap): i64 {
 # Audit 2026-08-26, A-01 (HIGH). `file_read_all` opens with plain
 # `open(path, O_RDONLY)`. On a FIFO with no writer, open(2) BLOCKS FOREVER —
 # and nothing in this program covers that: the only watchdog is
-# `shellout_capture`'s epoll deadline, which wraps fork+exec, not file reads,
+# `shellout_capture`'s poll deadline, which wraps fork+exec, not file reads,
 # and main() installs no alarm. `find_ancestor_with` selects candidates with
 # `access(F_OK)`, which succeeds on a FIFO, so a non-regular file is picked and
 # then opened blocking.
@@ -251,10 +253,16 @@ enum Pin {
     PIN_WORD_MAX = 64;
     PIN_READ_SIZE = 257;                                # PROBE_FILE_CAP, and one to see past it
     PIN_PATH_MAX = 4096;
-    PIN_O_NOFOLLOW = 131072;                            # io.cyr maps it to AO_NOFOLLOW on agnos
-    PIN_ELOOP = 40;
     PIN_LINK_HOPS = 8;                                  # agnos: the longest chain a pin may be
 }
+
+# What open(2) answers for a symlink under O_NOFOLLOW. The stdlib does not name it.
+#ifdef CYRIUS_TARGET_MACOS
+enum PinErrno { PIN_ELOOP = 62; PIN_F_GETPATH = 50; }
+#endif
+#ifndef CYRIUS_TARGET_MACOS
+enum PinErrno { PIN_ELOOP = 40; }
+#endif
 
 # 1 if `c` can be in a pin: the characters of pyenv, uv, nvm and rustup names and of PEP 440
 # specifiers. `range` adds what a semver range uses. ASCII only, so a pin cannot carry a
@@ -437,21 +445,35 @@ fn _pin_basename(path): i64 {
 }
 
 #ifndef CYRIUS_TARGET_AGNOS
-# 1 if the file open on `fd`, reached through the symlink `path`, keeps the pin's name. It
-# asks the kernel what `fd` is, so a chain counts by where it ends. With no /proc there is
-# no answer, and that refuses.
-fn _pin_link_keeps_name(fd, path): i64 {
+# The path of the file open on `fd`, as the kernel has it, into `target`, which holds
+# PIN_PATH_MAX bytes. Returns its length, or 0 or less if the kernel gives no answer: a bad
+# fd, a deleted file, or on Linux no /proc. macOS has no /proc at all, and fcntl(F_GETPATH)
+# is the same question there. It writes at most MAXPATHLEN (1024) bytes, NUL included.
+fn _pin_fd_path(fd, target): i64 {
+    #ifdef CYRIUS_TARGET_MACOS
+    if (sys_fcntl(fd, PIN_F_GETPATH, target) < 0) { return 0; }
+    return strlen(target);
+    #endif
+    #ifndef CYRIUS_TARGET_MACOS
     var link[40];                                       # 14 for the prefix, 20 digits, NUL
     var prefix = "/proc/self/fd/";
     var plen = strlen(prefix);
     memcpy(&link, prefix, plen);
     var dlen = fmt_int_buf(fd, &link + plen);
     store8(&link + plen + dlen, 0);
+    var n = sys_readlink(&link, target, PIN_PATH_MAX - 1);
+    if (n > 0) { store8(target + n, 0); }
+    return n;
+    #endif
+}
+
+# 1 if the file open on `fd`, reached through the symlink `path`, keeps the pin's name. It
+# asks the kernel what `fd` is, so a chain counts by where it ends, and no swap of the link
+# after the open can change the answer. No answer refuses.
+fn _pin_link_keeps_name(fd, path): i64 {
     var target = alloc(PIN_PATH_MAX);
     if (target == 0) { return 0; }
-    var n = syscall(SYS_READLINK, &link, target, PIN_PATH_MAX - 1);
-    if (n <= 0) { return 0; }
-    store8(target + n, 0);
+    if (_pin_fd_path(fd, target) <= 0) { return 0; }
     return pin_name_matches(_pin_basename(path), _pin_basename(target));
 }
 #endif
@@ -537,18 +559,19 @@ fn _pin_link_end(path): i64 {
 fn read_pin_file(path, buf, cap): i64 {
     if (path == 0) { return 0 - 1; }
     #ifdef CYRIUS_TARGET_AGNOS
-    var afd = file_open(path, PIN_O_NOFOLLOW, 0);
+    # io.cyr maps O_NOFOLLOW to AO_NOFOLLOW.
+    var afd = file_open(path, O_NOFOLLOW, 0);
     if (afd < 0) {
         var end = _pin_link_end(path);
         if (end == 0) { return 0 - 1; }
         if (pin_name_matches(_pin_basename(path), _pin_basename(end)) == 0) { return 0 - 1; }
-        afd = file_open(end, PIN_O_NOFOLLOW, 0);
+        afd = file_open(end, O_NOFOLLOW, 0);
         if (afd < 0) { return 0 - 1; }
     }
     return _read_regular_fd(afd, buf, cap);
     #endif
     #ifndef CYRIUS_TARGET_AGNOS
-    var fd = file_open(path, O_NONBLOCK | PIN_O_NOFOLLOW, 0);
+    var fd = file_open(path, O_NONBLOCK | O_NOFOLLOW, 0);
     if (fd == (0 - PIN_ELOOP)) {
         fd = file_open(path, O_NONBLOCK, 0);
         if (fd >= 0) {

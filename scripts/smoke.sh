@@ -6,6 +6,9 @@
 # stalled for 200 ms at startup, or had lost the sanitizer call in render_prompt, passed
 # every gate (audit 2026-11-06, SC-03). This is the check on what users actually run.
 #
+# Runs on Linux and macOS, so it keeps to what bash 3.2 and both userlands have: no
+# `timeout`, no `sed -i`, and tools from /bin where the two disagree.
+#
 # SMOKE_BUDGET_US overrides the 5 ms cold-start budget. It takes the best of 21 runs,
 # because a stall shows in every run and scheduler noise does not.
 set -euo pipefail
@@ -13,6 +16,8 @@ set -euo pipefail
 bin="$(realpath "$1")"
 budget_us="${SMOKE_BUDGET_US:-5000}"
 fail() { echo "smoke: $1" >&2; exit 1; }
+# within <seconds> <command...>: killed, and so non-zero, past the limit.
+within() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
 
 want="cmdrs $(tr -d '[:space:]' < VERSION)"
 [[ "$("$bin" --version)" == "$want" ]] || fail "--version is not '$want'"
@@ -90,9 +95,9 @@ if grep -q '^RUSTUP_HOME=' probe-env; then fail "a probe was handed a relative R
 # name and arguments. A new directory is a new cache key, so each case runs for real.
 tools() {
     mkdir -p "$1"
-    printf '#!/bin/sh\n/usr/bin/sleep %s\necho "python3 $*" >> %s/tools.log\necho "Python 3.12.1"\n' "$2" "$probes" > "$1/python3"
-    printf '#!/bin/sh\n/usr/bin/sleep %s\necho "node $*" >> %s/tools.log\necho v26.1.0\n' "$2" "$probes" > "$1/node"
-    printf '#!/bin/sh\n/usr/bin/sleep %s\necho "rustup $*" >> %s/tools.log\necho "stable-x86_64-unknown-linux-gnu (default)"\n' "$2" "$probes" > "$1/rustup"
+    printf '#!/bin/sh\n/bin/sleep %s\necho "python3 $*" >> %s/tools.log\necho "Python 3.12.1"\n' "$2" "$probes" > "$1/python3"
+    printf '#!/bin/sh\n/bin/sleep %s\necho "node $*" >> %s/tools.log\necho v26.1.0\n' "$2" "$probes" > "$1/node"
+    printf '#!/bin/sh\n/bin/sleep %s\necho "rustup $*" >> %s/tools.log\necho "stable-x86_64-unknown-linux-gnu (default)"\n' "$2" "$probes" > "$1/rustup"
     printf '#!/bin/sh\necho "rustc $*" >> %s/tools.log\necho "rustc 9.9.9"\n' "$probes" > "$1/rustc"
     chmod +x "$1"/*
 }
@@ -119,6 +124,11 @@ rm -f tools.log
 [[ "$(render_in allthree "$probes/t1")" == '3.12.1 26.1.0 stable' ]] || fail "the three probes rendered '$(render_in allthree "$probes/t1")'"
 [[ "$(sort tools.log | tr '\n' ';')" == 'node --version;python3 --version;rustup show active-toolchain;' ]] \
     || fail "the probes ran: $(tr '\n' ';' < tools.log)"
+
+# A directory named like the tool, in an earlier PATH entry, is not the tool.
+mkdir -p shadow/python3 shadow/node shadow/rustup shadow/sit shadowed
+tools t8 0
+[[ "$(render_in allthree "$probes/shadow:$probes/t8")" == '3.12.1 26.1.0 stable' ]] || fail "a directory on PATH hid a tool"
 
 tools t2 0
 rm -f tools.log
@@ -156,7 +166,8 @@ rm links/.nvmrc
 ln -s ../token links/.nvmrc
 [[ -z "$(render_in links "$probes/t1")" ]] || fail "a pin linked to another name was shown"
 rm links/.nvmrc
-# A one-word file, so the shape rule cannot be what stops it.
+# A one-word file, so the shape rule cannot be what stops it. On macOS it is only a
+# dangling link, and `token` above is the check.
 ln -s /proc/self/comm links/.nvmrc
 [[ -z "$(render_in links "$probes/t1")" ]] || fail "a proc file reached the prompt"
 rm links/.nvmrc
@@ -179,17 +190,21 @@ printf '#!/bin/sh\nprintf "On branch feature\\nChanges not staged\\n"\n' > t1/si
 chmod +x t1/sit
 for seg in exit vcs time hostname user cyrius_env python_env node_env rustup_env; do
     printf '[[prompt]]\nsegments = ["%s"]\ntrailer = ""\n[[segments.%s]]\nfg = "default"\nmax_length = 2\n' "$seg" "$seg" > probehome/.commandress
+    # The stand-in is a new file, and macOS checks one on its first exec, which can take
+    # longer than the 5 ms default. The budget is not what is being checked.
+    if [[ "$seg" == vcs ]]; then printf 'budget_ms = 1000\n' >> probehome/.commandress; fi
     capped_out="$(cd capped && HOME="$probes/probehome" PATH="$probes/t1:/usr/bin:/bin" AGNOSHI_LAST_EXIT=127 "$bin")"
     [[ "$capped_out" == '..' ]] || fail "$seg did not take its own max_length: '$capped_out'"
 done
-printf '[[prompt]]\nsegments = ["vcs"]\ntrailer = ""\n[[segments.vcs]]\nfg = "default"\nmax_length = 6\n' > probehome/.commandress
+printf '[[prompt]]\nsegments = ["vcs"]\ntrailer = ""\n[[segments.vcs]]\nfg = "default"\nmax_length = 6\nbudget_ms = 1000\n' > probehome/.commandress
 [[ "$(render_in capped "$probes/t1")" == 'fe...*' ]] || fail "a cut lost the dirty marker"
+[[ "$(render_in shadowed "$probes/shadow:$probes/t1")" == 'fe...*' ]] || fail "a directory on PATH hid sit"
 
 # The default, on what a repo can reach: a branch name that would flood the screen.
 mkdir -p t7 flood
 printf '#!/bin/sh\nprintf "On branch %%08000d\\nnothing to commit, working tree clean\\n" 0\n' > t7/sit
 chmod +x t7/sit
-printf '[[prompt]]\nsegments = ["vcs"]\ntrailer = ""\n[[segments.vcs]]\nfg = "default"\n' > probehome/.commandress
+printf '[[prompt]]\nsegments = ["vcs"]\ntrailer = ""\n[[segments.vcs]]\nfg = "default"\nbudget_ms = 1000\n' > probehome/.commandress
 flooded="$(render_in flood "$probes/t7")"
 [[ "${#flooded}" == 128 ]] || fail "a long branch rendered ${#flooded} bytes, not the default 128"
 [[ "$flooded" == *... ]] || fail "a cut branch did not end in dots"
@@ -206,7 +221,14 @@ rm -f tools.log
 [[ -z "$(render_in badversion "$probes/t1")" ]] || fail "a refused VERSION fell through to the toolchain"
 [[ ! -e tools.log ]] || fail "cyrius ran past a refused VERSION"
 rm badversion/VERSION
-[[ "$(render_in badversion "$probes/t1")" == '9.9.9' ]] || fail "no VERSION at all must still ask the toolchain"
+# Its budget is a fixed 5 ms, which a shell script standing in for `cyrius` can miss on macOS
+# (a native one does not), so it gets a few tries.
+asked=''
+for _ in {1..20}; do
+    asked="$(render_in badversion "$probes/t1")"
+    [[ -n "$asked" ]] && break
+done
+[[ "$asked" == '9.9.9' ]] || fail "no VERSION at all must still ask the toolchain: '$asked'"
 # The clock must agree with `date`, through the binary, for each way of naming a zone. Run
 # both twice so a minute ticking over between them is not a failure. ADR 0016.
 printf '[[prompt]]\nsegments = ["time"]\ntrailer = ""\n[[segments.time]]\nfg = "default"\nformat = "%%Y-%%m-%%d %%H:%%M"\n' > probehome/.commandress
@@ -237,13 +259,14 @@ for n in 1 2; do
     [[ "$(clock Asia/Tokyo)" == "$(date -u '+%Y-%m-%d %H:%M')" ]] && break
     [[ "$n" == 1 ]] || fail "utc = true did not paint UTC"
 done
-sed -i '$d' probehome/.commandress
+sed '$d' probehome/.commandress > probehome/trimmed
+mv probehome/trimmed probehome/.commandress
 
 # TZ can name anything. A FIFO must not hang the prompt, and junk reads as UTC, as for date.
 mkfifo tzfifo
 printf 'TZif garbage' > tzjunk
 hung=0
-timeout 2 env HOME="$probes/probehome" PATH="/usr/bin:/bin" TZ="$probes/tzfifo" "$bin" >/dev/null || hung=1
+within 2 env HOME="$probes/probehome" PATH="/usr/bin:/bin" TZ="$probes/tzfifo" "$bin" >/dev/null || hung=1
 [[ "$hung" == 0 ]] || fail "a FIFO in TZ hung the prompt"
 same_as_date "$probes/tzjunk" || fail "a junk zone file did not read as date reads it"
 
@@ -255,6 +278,17 @@ for n in 1 2; do
     [[ "$(clock "$probes/tzhuge")" == "$(date -u '+%Y-%m-%d %H:%M')" ]] && break
     [[ "$n" == 1 ]] || fail "an impossible offset moved the clock: '$(clock "$probes/tzhuge")'"
 done
+
+# The name must be the one the system gives, by a route that shares no code with ours.
+printf '[[prompt]]\nsegments = ["hostname"]\ntrailer = ""\n[[segments.hostname]]\nfg = "default"\n' > probehome/.commandress
+[[ "$(render_in capped "$probes/t1")" == "$(uname -n)" ]] || fail "hostname disagrees with uname -n"
+
+# `ulimit -f 0` raises SIGXFSZ on the first cache write, which used to kill the process
+# (audit 2026-11-06, R-04). A new directory, so there is an entry to write.
+mkdir -p limited
+printf '[[prompt]]\nsegments = ["vcs"]\ntrailer = "> "\n' > probehome/.commandress
+limited="$(ulimit -f 0; cd limited && HOME="$probes/probehome" PATH="/usr/bin:/bin" "$bin")" || fail "a file size limit of 0 killed the prompt"
+[[ "$limited" == *'> ' ]] || fail "a file size limit of 0 cut the prompt short: '$limited'"
 
 cd "$work"
 
@@ -277,14 +311,27 @@ err="$("$bin" $'--\302\23331m' 2>&1 >/dev/null)"
 err="$("$bin" $'--\304\233' 2>&1 >/dev/null)"
 [[ "$err" == *$'\304\233'* ]] || fail "a real name lost a byte on stderr"
 
-best=999999999
-for _ in {1..21}; do
-  start=$EPOCHREALTIME
-  "$bin" >/dev/null
-  end=$EPOCHREALTIME
-  us=$(( ${end/./} - ${start/./} ))
-  if (( us < best )); then best=$us; fi
-done
+if [[ -n "${EPOCHREALTIME:-}" ]]; then
+  best=999999999
+  for _ in {1..21}; do
+    start=$EPOCHREALTIME
+    "$bin" >/dev/null
+    end=$EPOCHREALTIME
+    us=$(( ${end/./} - ${start/./} ))
+    if (( us < best )); then best=$us; fi
+  done
+else
+  # bash 3.2, which is what macOS ships, has no clock finer than a second.
+  best="$(perl -MTime::HiRes=time -e '
+    open(STDOUT, ">&", \*STDOUT); open(my $out, ">&", \*STDOUT); open(STDOUT, ">", "/dev/null");
+    my $best = 999999999;
+    for (1 .. 21) {
+      my $start = time; system { $ARGV[0] } $ARGV[0]; my $us = int((time() - $start) * 1e6);
+      die "the binary failed\n" if $?;
+      $best = $us if $us < $best;
+    }
+    print $out $best;' "$bin")" || fail "could not time a cold start"
+fi
 (( best <= budget_us )) || fail "cold start ${best} us exceeds ${budget_us} us"
 
 echo "smoke: OK (best cold start ${best} us of ${budget_us} us)"

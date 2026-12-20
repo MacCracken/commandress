@@ -6,6 +6,77 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-20
+
+macOS on Apple Silicon is a supported host. 1.6.0 did not compile there, and with only the compile errors fixed it
+crashed, then ran with its config ignored and its cache off. The toolchain moves to cyrius 6.7.24. No change to the
+config schema or the output format. Decision: [ADR 0018](docs/adr/0018-macos-is-a-host-target.md).
+
+### Added
+
+- **macOS, arm64.** Every segment, the config, the probe cache, the shellout watchdog and both adapters work there.
+  Build from source: no macOS binary is published, because an unnotarized download is blocked by Gatekeeper. Intel Macs
+  are untested.
+- A macOS job in CI, with the suite, the smoke test, the adapter check and the bench gate. Releases need it to pass.
+- `scripts/smoke.sh` checks that `hostname` agrees with `uname -n`, and that `ulimit -f 0` does not kill the prompt
+  (audit R-04), on the shipped binary.
+
+### Changed
+
+- **Cyrius pin `6.7.18` → `6.7.24`**, with `lib/` re-synced: 94 stdlib files updated and 11 added. The bayan, cmdit and
+  darshini tags do not move. `sys` joins `[deps].stdlib`, for `sys_uname`.
+- **The shellout watchdog waits with `poll(2)` instead of epoll, on Linux too**, through the stdlib's `fd_wait_ready`.
+  Same budget, same return codes, and the same kill, close, reap order.
+- Syscalls, `struct stat` offsets and open flags in `src/` are the stdlib's names, not x86_64 Linux numbers.
+- The cache code that touches the filesystem is no longer compiled on agnos, where it never ran.
+- **Tools are looked up on `PATH` by the stdlib's `path_which`**, which cyrius shipped at 6.7.20. `find_in_path` and
+  `find_in_path_with` are gone. Only absolute entries are searched, as before (audit F-8).
+- `scripts/smoke.sh` and `scripts/adapter-check.sh` run under the bash 3.2 macOS ships, and need no GNU tools.
+
+### Fixed
+
+- **A directory named like a tool no longer hides the tool.** With a directory called `sit`, `node`, `python3`,
+  `rustup` or `cyrius` in an earlier `PATH` entry, the lookup stopped there and the segment rendered empty. The
+  2026-11-06 audit confirmed this and left it for `path_which`.
+- `rustup_env` with `shellout = true` reads a macOS host triple, so `stable-aarch64-apple-darwin` shows as `stable`.
+- The setup guides' no-sudo install line used `install -D`, which does not create directories on macOS.
+
+### Security
+
+- The checks on the cache directory (ours, 0700, not a symlink) and on cache entries (`O_NOFOLLOW`, a regular file) hold
+  on macOS. With the Linux offsets they read the wrong fields, which turned the cache off rather than trusting it.
+- ADR 0015's rule that a symlinked pin must end at a file of the same name holds on macOS, through `fcntl(F_GETPATH)` on
+  the open file, where Linux reads `/proc/self/fd`.
+
+### Performance
+
+On an Apple M5 Pro, macOS 27.2.1, medians of 1,500 interleaved runs:
+
+| | Cold start |
+|---|---|
+| An empty native program | 1,766 µs |
+| `cmdrs`, no config | 1,818 µs |
+| `cmdrs --side=right` | 1,795 µs |
+| `cmdrs`, largest theme | 1,928 µs |
+
+So about 50 µs of a cold start is this program, and the rest is macOS starting a process. `render_prompt` is 23.71 µs
+and the binary is 526,192 B there. It is larger than on Linux because the compiler does not yet compact dead code on
+arm64 macOS. No x86_64 figures were taken for this release.
+
+`path_which` costs nothing measurable there. With nothing cached, a prompt that searches 12 `PATH` entries and finds no
+`sit` takes 1,931 µs, from 1,924 µs, and one that finds it in the 11th takes 3,755 µs, from 3,750 µs. Medians of 1,500
+interleaved pairs.
+
+### Tests
+
+- 1,044 assertions across 298 tests, from 1,028 across 297. On macOS 1,043 pass and 1 is skipped: the
+  `RLIMIT_FSIZE` test, which needs a syscall the stdlib does not reach there.
+- `scripts/smoke.sh` and `scripts/adapter-check.sh`, 111 checks, pass on macOS, as does a live zsh session through the
+  adapter: directory, branch, exit code and right prompt all update.
+- `scripts/smoke.sh` puts directories named `sit`, `python3`, `node` and `rustup` ahead of the tools on `PATH`. A build
+  from before the `path_which` change fails that check.
+- Nine broken copies of the tree, each undoing one part of the port, all fail the suite or the smoke test on macOS.
+
 ## [1.6.0] - 2026-11-10
 
 The cwd-based segments work on agnos. `cmdrs_getcwd` asks the kernel there, through `getcwd`#113, which agnos 1.57.18

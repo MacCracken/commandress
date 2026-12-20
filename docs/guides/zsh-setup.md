@@ -10,9 +10,11 @@ Build + place `cmdrs` on `$PATH` (skip if already installed):
 
 ```sh
 cyrius build src/main.cyr build/cmdrs
+sudo mkdir -p /usr/local/bin
 sudo install -m 0755 build/cmdrs /usr/local/bin/cmdrs
 # or, without sudo (assumes ~/.local/bin is on PATH):
-install -Dm 0755 build/cmdrs ~/.local/bin/cmdrs
+mkdir -p ~/.local/bin
+install -m 0755 build/cmdrs ~/.local/bin/cmdrs
 ```
 
 Then add one line to `~/.zshrc`:
@@ -24,8 +26,9 @@ source /path/to/commandress/adapters/zsh.sh
 Or, for a system-wide install of the adapter:
 
 ```sh
-sudo install -m 0644 adapters/zsh.sh /usr/share/commandress/zsh.sh
-echo 'source /usr/share/commandress/zsh.sh' >> ~/.zshrc
+sudo mkdir -p /usr/local/share/commandress
+sudo install -m 0644 adapters/zsh.sh /usr/local/share/commandress/zsh.sh
+echo 'source /usr/local/share/commandress/zsh.sh' >> ~/.zshrc
 ```
 
 Open a new shell — or `exec zsh` — and the prompt switches over.

@@ -11,6 +11,9 @@
 # without /etc/passwd; `$USER` is set by login + shell startup and
 # is the practical source-of-truth in those environments. The two-
 # source pattern matches how starship/PS1 conventions resolve user.
+#
+# On macOS `$USER` is the normal source: login accounts live in Directory
+# Services, and /etc/passwd there lists only the system accounts.
 
 # Stack-resident pwrec (56 B) + strbuf (1024 B) per pwd.cyr's contract.
 enum UserBuf {

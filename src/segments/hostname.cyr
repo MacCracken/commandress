@@ -1,40 +1,19 @@
 # hostname.cyr — hostname segment.
 #
-# Calls `uname(2)` and emits the `nodename` field. One syscall, no
+# Emits the `nodename` field of `uname`, through the stdlib's `sys_uname`,
+# which has an arm per target: uname(2) on Linux, uname#34 on agnos, and
+# sysctl on macOS, which has no uname syscall (ADR 0018). No
 # config knobs — the M3 cut is intentionally minimal. Short-host
 # rendering (strip the first dot onward) and length truncation are
 # future config fields when a user asks for them.
 #
 # Returns 0 on uname failure or empty nodename — segment renders
-# empty. nodename on Linux is up to 64 bytes + NUL; the struct is
-# `utsname` = 6 fixed-65-byte fields (sysname, nodename, release,
-# version, machine, domainname).
-
-# nodename starts at offset 65 inside the utsname struct.
-enum UtsLayout {
-    UTSNAME_BYTES = 390;
-    UTSNAME_NODENAME_OFFSET = 65;
-}
+# empty. UTS_NODENAME is the field's offset on the target being built.
 
 fn hostname_render(): i64 {
-    var uts[390];
-    # AGNOS uname is syscall #34 with (buf, len) and a 64-byte struct whose
-    # nodename field sits at offset 16 (Linux uname #63 fills the 390-byte
-    # utsname with nodename at 65). 390 covers both; agnos writes 64.
-    #ifdef CYRIUS_TARGET_AGNOS
-    var r = syscall(34, &uts, 64);
-    #endif
-    #ifndef CYRIUS_TARGET_AGNOS
-    var r = syscall(SYS_UNAME, &uts);
-    #endif
-    if (r != 0) { return 0; }
-
-    #ifdef CYRIUS_TARGET_AGNOS
-    var nodename = &uts + 16;
-    #endif
-    #ifndef CYRIUS_TARGET_AGNOS
-    var nodename = &uts + UTSNAME_NODENAME_OFFSET;
-    #endif
+    var uts[390];                                       # UTS_SIZE on Linux and macOS; 64 on agnos
+    if (sys_uname(&uts) != 0) { return 0; }
+    var nodename = &uts + UTS_NODENAME;
     var nlen = strlen(nodename);
     if (nlen == 0) { return 0; }
 

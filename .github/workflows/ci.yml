@@ -85,3 +85,36 @@ jobs:
         run: |
           set -o pipefail
           CYRIUS_DCE=1 cyrius bench tests/commandress.bcyr | scripts/bench-gate.sh
+
+  # macOS is a host target (ADR 0018), and nothing in the Linux job can see it break. The
+  # lock check and the agnos build are not repeated: neither answer depends on the host,
+  # and the macOS `cyrius` emits Mach-O only.
+  build-and-test-macos:
+    name: Build & Test (macOS, arm64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Cyrius toolchain
+        run: scripts/install-toolchain.sh
+
+      - name: Build
+        run: |
+          mkdir -p build
+          cyrius build src/main.cyr build/cmdrs
+
+      - name: Test
+        run: CYRIUS_DCE=1 cyrius test tests/commandress.tcyr
+
+      - name: Run the shipped binary
+        run: scripts/smoke.sh build/cmdrs
+
+      - name: Prove the adapters treat the prompt as data
+        run: scripts/adapter-check.sh build/cmdrs
+
+      - name: Render budget gate (≤ 5 ms)
+        run: |
+          set -o pipefail
+          CYRIUS_DCE=1 cyrius bench tests/commandress.bcyr | scripts/bench-gate.sh

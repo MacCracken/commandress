@@ -93,6 +93,9 @@ fn probe_parse_node(buf, n): i64 {
 # `stable-x86_64-unknown-linux-gnu (default)` → `stable`, the name a `rust-toolchain`
 # file would use. A linked toolchain has no host triple to cut, and may be named anything,
 # so what marks this as rustup talking is the reason it always gives in brackets.
+#
+# A triple is `-<arch>-<vendor>-<os>`, and the vendor is what finds it: `unknown` on Linux,
+# `apple` on macOS.
 fn probe_parse_rustup(buf, n): i64 {
     var t = _probe_token(buf, 0, n);
     if (t == 0) { return 0; }
@@ -101,6 +104,7 @@ fn probe_parse_rustup(buf, n): i64 {
     if (load8(buf + len) != 32) { return 0; }
     if (load8(buf + len + 1) != 40) { return 0; }
     var u = strstr(t, "-unknown-");
+    if (u <= 0) { u = strstr(t, "-apple-darwin"); }
     if (u <= 0) { return t; }
     var i = u - 1;
     while (i > 0 && load8(t + i) != 45) { i = i - 1; }
