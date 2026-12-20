@@ -134,9 +134,10 @@ fn shellout_capture_in(dir, cmd_path, argv, envp, budget_ms, buf, buflen): i64 {
         } else {
             var ready = fd_wait_ready(rfd, 0, remaining);
             if (ready < 0) {
-                # EINTR is -4. A stop and continue raises it even with no handler
-                # installed. The loop re-reads the clock, so the budget still holds
-                # (audit 2026-11-06, R-03).
+                # EINTR is -4. `poll` raises it only for a caught signal, and `cmdrs`
+                # catches none, so this is a guard. `epoll_wait` also raised it for a
+                # stop and continue (audit 2026-11-06, R-03). The loop re-reads the
+                # clock, so the budget still holds.
                 if (ready != (0 - 4)) {
                     sys_err = 1;
                     done = 1;

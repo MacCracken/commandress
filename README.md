@@ -27,7 +27,7 @@ A small, self-contained binary that takes shell context as input (`$CWD`, last e
 ```sh
 cyrius deps                                    # resolve stdlib deps (no-op if already synced)
 cyrius build src/main.cyr build/cmdrs          # compile (binary named cmdrs)
-cyrius test                                    # 1,044 assertions across 298 tests
+cyrius test                                    # 1,045 assertions across 299 tests
 cyrius bench tests/commandress.bcyr            # per-segment + full-prompt timings
 ```
 

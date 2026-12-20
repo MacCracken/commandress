@@ -18,6 +18,8 @@ config schema or the output format. Decision: [ADR 0018](docs/adr/0018-macos-is-
   Build from source: no macOS binary is published, because an unnotarized download is blocked by Gatekeeper. Intel Macs
   are untested.
 - A macOS job in CI, with the suite, the smoke test, the adapter check and the bench gate. Releases need it to pass.
+- `hostname` reads a Mac's name from `kern.hostname`, whole. The stdlib's `sys_uname` cuts it at 64 characters there,
+  which is the likely reason the first CI run on a GitHub Mac failed.
 - `scripts/smoke.sh` checks that `hostname` agrees with `uname -n`, and that `ulimit -f 0` does not kill the prompt
   (audit R-04), on the shipped binary.
 
@@ -61,15 +63,19 @@ On an Apple M5 Pro, macOS 27.2.1, medians of 1,500 interleaved runs:
 
 So about 50 µs of a cold start is this program, and the rest is macOS starting a process. `render_prompt` is 23.71 µs
 and the binary is 526,192 B there. It is larger than on Linux because the compiler does not yet compact dead code on
-arm64 macOS. No x86_64 figures were taken for this release.
+arm64 macOS. No native x86_64 figures were taken for this release.
 
 `path_which` costs nothing measurable there. With nothing cached, a prompt that searches 12 `PATH` entries and finds no
 `sit` takes 1,931 µs, from 1,924 µs, and one that finds it in the 11th takes 3,755 µs, from 3,750 µs. Medians of 1,500
 interleaved pairs.
 
+On Linux it adds about 30 µs to a lookup that is not cached. 100 `vcs` calls, one of them uncached, take 709 µs, from
+678 µs, and 680 µs with the old lookup put back. Medians of 200 interleaved runs each, on x86_64 Linux emulated on the
+same Mac, so compare them only with each other.
+
 ### Tests
 
-- 1,044 assertions across 298 tests, from 1,028 across 297. On macOS 1,043 pass and 1 is skipped: the
+- 1,045 assertions across 299 tests, from 1,028 across 297. On macOS 1,045 pass and 1 more is skipped: the
   `RLIMIT_FSIZE` test, which needs a syscall the stdlib does not reach there.
 - `scripts/smoke.sh` and `scripts/adapter-check.sh`, 111 checks, pass on macOS, as does a live zsh session through the
   adapter: directory, branch, exit code and right prompt all update.

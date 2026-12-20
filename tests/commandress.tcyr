@@ -579,10 +579,10 @@ fn test_shellout_stdout_closed_at_exec(): i64 {
     return 0;
 }
 
-# On Linux a stop and continue interrupts the poll with EINTR even with no handler
-# installed. That read as a hard failure, and the empty result was then cached for the TTL.
-# macOS interrupts it only for a caught signal, and `cmdrs` catches none, so there this
-# checks that a stop loses nothing and does not reach the retry.
+# A stop and continue interrupted `epoll_wait` with EINTR even with no handler installed.
+# That read as a hard failure, and the empty result was then cached for the TTL. `poll`
+# carries on by itself on Linux and macOS, so this checks that a stop loses nothing, and it
+# does not reach the EINTR retry.
 fn test_shellout_survives_stop_and_continue(): i64 {
     var envp = alloc(8);
     store64(envp, 0);
@@ -1552,7 +1552,27 @@ fn test_hostname_matches_uname_nodename(): i64 {
     }
     var nodename = &uts + UTS_NODENAME;
     var out = hostname_render();
+    #ifdef CYRIUS_TARGET_MACOS
+    # sys_uname stops at 64 characters here and the segment does not, so compare that far.
+    if (strlen(nodename) == 64) {
+        assert_eq(memeq(out, nodename, 64), 1, "hostname_render() starts with uname.nodename");
+        return 0;
+    }
+    #endif
     _streq_or_dump(out, nodename, "hostname_render() == uname.nodename");
+    return 0;
+}
+
+# `sys_uname` cuts the name at 64 characters on macOS, so a longer one, as on a CI runner,
+# would not match `uname -n`. No test can rename the machine, so this reads the kernel's version, which is
+# over 100 characters on every Mac, the way the segment reads the name.
+fn test_hostname_is_read_whole_on_macos(): i64 {
+    #ifdef CYRIUS_TARGET_MACOS
+    var buf[512];
+    var n = _kern_string(KERN_VERSION, &buf, 512);
+    assert_gt(n, 64, "a kernel string over 64 characters is read whole");
+    assert_eq(_kern_string(KERN_VERSION, &buf, 32), 0, "one that does not fit is a failure, not a short copy");
+    #endif
     return 0;
 }
 
@@ -4426,6 +4446,7 @@ fn main(): i64 {
     test_group("hostname segment");
     test_hostname_renders_nonnull();
     test_hostname_matches_uname_nodename();
+    test_hostname_is_read_whole_on_macos();
 
     test_group("user segment");
     test_user_renders_nonnull();

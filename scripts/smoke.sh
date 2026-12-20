@@ -281,7 +281,8 @@ done
 
 # The name must be the one the system gives, by a route that shares no code with ours.
 printf '[[prompt]]\nsegments = ["hostname"]\ntrailer = ""\n[[segments.hostname]]\nfg = "default"\n' > probehome/.commandress
-[[ "$(render_in capped "$probes/t1")" == "$(uname -n)" ]] || fail "hostname disagrees with uname -n"
+named="$(render_in capped "$probes/t1")"
+[[ "$named" == "$(uname -n)" ]] || fail "hostname is '$named', but uname -n says '$(uname -n)'"
 
 # `ulimit -f 0` raises SIGXFSZ on the first cache write, which used to kill the process
 # (audit 2026-11-06, R-04). A new directory, so there is an entry to write.

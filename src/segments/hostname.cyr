@@ -1,20 +1,43 @@
 # hostname.cyr — hostname segment.
 #
-# Emits the `nodename` field of `uname`, through the stdlib's `sys_uname`,
-# which has an arm per target: uname(2) on Linux, uname#34 on agnos, and
-# sysctl on macOS, which has no uname syscall (ADR 0018). No
+# Emits what `uname -n` prints. On Linux and agnos that is the `nodename`
+# field from the stdlib's `sys_uname`. macOS has no uname syscall, and there
+# `sys_uname` fills a Linux-shaped struct whose fields stop at 64 characters,
+# while a Mac's name can be longer, so this reads `kern.hostname` itself
+# (ADR 0018). No
 # config knobs — the M3 cut is intentionally minimal. Short-host
 # rendering (strip the first dot onward) and length truncation are
 # future config fields when a user asks for them.
 #
-# Returns 0 on uname failure or empty nodename — segment renders
-# empty. UTS_NODENAME is the field's offset on the target being built.
+# Returns 0 on failure or an empty name — segment renders empty.
+# UTS_NODENAME is the field's offset on the target being built.
+
+#ifdef CYRIUS_TARGET_MACOS
+# Read the kernel string `id` whole into `buf`, and return its length, or 0 on failure.
+# A value that does not fit is a failure: the kernel returns ENOMEM, not a short copy.
+fn _kern_string(id, buf, cap): i64 {
+    var mib[8];                                         # two 32-bit ints
+    store32(&mib, CTL_KERN);
+    store32(&mib + 4, id);
+    var len = cap - 1;
+    if (syscall(SYS_SYSCTL, &mib, 2, buf, &len, 0, 0) < 0) { return 0; }
+    store8(buf + len, 0);
+    return strlen(buf);
+}
+#endif
 
 fn hostname_render(): i64 {
-    var uts[390];                                       # UTS_SIZE on Linux and macOS; 64 on agnos
+    #ifdef CYRIUS_TARGET_MACOS
+    var name[257];                                      # MAXHOSTNAMELEN is 256, with its NUL
+    var nodename = &name;
+    var nlen = _kern_string(KERN_HOSTNAME, nodename, 257);
+    #endif
+    #ifndef CYRIUS_TARGET_MACOS
+    var uts[390];                                       # UTS_SIZE on Linux; 64 on agnos
     if (sys_uname(&uts) != 0) { return 0; }
     var nodename = &uts + UTS_NODENAME;
     var nlen = strlen(nodename);
+    #endif
     if (nlen == 0) { return 0; }
 
     var out = alloc(nlen + 1);

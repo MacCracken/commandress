@@ -27,7 +27,7 @@ The 0/-1/-2 split lets callers distinguish "the command succeeded with no output
 3. `clock_now_ms()` baseline; `deadline_ms = now + budget_ms`.
 4. Loop:
    - `remaining = deadline_ms - clock_now_ms()`. If `<= 0` → timeout.
-   - `fd_wait_ready(rfd, 0, remaining)`, the stdlib's one-fd `poll(2)`. `EINTR` loops, because on Linux a stop and continue raises it even with no handler installed, and the loop re-reads the clock. macOS raises it only for a caught signal, and `cmdrs` catches none.
+   - `fd_wait_ready(rfd, 0, remaining)`, the stdlib's one-fd `poll(2)`. `EINTR` loops, and the loop re-reads the clock. `poll` raises it only for a caught signal, on Linux and macOS, and `cmdrs` catches none, so this is a guard. `epoll_wait`, used until 1.7.0, also raised it for a stop and continue.
    - If it returns 0 → timeout. A hangup counts as ready, and the read then sees EOF.
    - If readable → `read(buf + total, buflen - total)`. If `n <= 0` → EOF / child closed pipe, done. Else accumulate and loop.
 5. Always, on every exit: `kill(pid, SIGKILL)`, close fds, then a short bounded reap that never blocks. See below.
