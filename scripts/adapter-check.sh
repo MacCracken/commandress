@@ -147,6 +147,20 @@ printf '[[prompt]]\nsegments = ["cwd"]\ntrailer = "\\u001b[6 q$ "\n' > "$work/cs
 check bash '' '' "$work/csidir" "$work/csi"
 check zsh '' '' "$work/csidir" "$work/csi"
 
+# A newline in `leader` must reach the prompt: `$(...)` strips only the trailing ones.
+mkdir -p "$work/lead"
+printf '[[prompt]]\nsegments = ["cwd"]\nleader = "\\n"\ntrailer = "\\n$ "\n' > "$work/lead/.commandress"
+if [[ "$(cd "$work" && HOME="$work/lead" COMMANDRESS_BIN="$bin" zsh -f -c "
+  source '$root/adapters/zsh.sh'; _cmdrs_precmd; print -r -- \"\$_cmdrs_left\"")" != $'\n'*$'\n$ ' ]]; then
+  echo "adapter-check: zsh lost the leader's newline" >&2
+  fails=$((fails + 1))
+fi
+if [[ "$(cd "$work" && HOME="$work/lead" COMMANDRESS_BIN="$bin" bash --noprofile --norc -c "
+  source '$root/adapters/bash.sh'; _cmdrs_prompt_command; printf '%s' \"\$_cmdrs_ps1\"")" != $'\n'*$'\n$ ' ]]; then
+  echo "adapter-check: bash lost the leader's newline" >&2
+  fails=$((fails + 1))
+fi
+
 # Sourcing twice, as re-sourcing an rc file does, must not lose the exit status.
 if [[ "$(cd "$work" && HOME="$work/home" COMMANDRESS_BIN="$bin" bash --noprofile --norc -c "
   source '$root/adapters/bash.sh'; source '$root/adapters/bash.sh'; printf '%s' \"\$PROMPT_COMMAND\"")" != '_cmdrs_prompt_command' ]]; then

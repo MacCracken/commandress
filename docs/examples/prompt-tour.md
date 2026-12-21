@@ -105,7 +105,7 @@ $ AGNOSHI_LAST_EXIT=2 cmdrs
 
 ---
 
-## Custom separator and trailer
+## Custom separator, leader and trailer
 
 The separator goes between adjacent painted segments. The trailer is always painted at the end (cosmetic — include any whitespace you want before the prompt char).
 
@@ -122,6 +122,22 @@ $ cmdrs
 
 $ AGNOSHI_LAST_EXIT=1 cmdrs
 ~/repos/commandress │ main* │ [1] ❯
+```
+
+The leader goes before the first segment, and is empty unless you set it. A newline in each gives a blank line above the prompt and the prompt char on a line of its own:
+
+```cyml
+[[prompt]]
+segments = ["cwd", "vcs", "exit"]
+leader   = "\n"
+trailer  = "\n❯ "
+```
+
+```sh
+$ cmdrs
+
+~/repos/commandress main*
+❯
 ```
 
 ---

@@ -15,11 +15,11 @@
 ## Status
 
 **v1.0 shipped 2026-05-18.** All v1.0 criteria are met and archived at the bottom of
-this file. Current release is **1.7.0**. The 1.1.x line was toolchain refreshes, the cmdit
+this file. Current release is **1.7.1**. The 1.1.x line was toolchain refreshes, the cmdit
 CLI adoption, a security audit, and the bayan parser swap. The 1.2.x line was toolchain and
 dependency refreshes, the quick roadmap items, and the
 [2026-11-06 audit](../audit/2026-11-06-audit.md). The 1.3.x line completed the colour model reserved
-at the freeze, the 1.4.x line finished the language-env segments, and the 1.5.x line closed the audit's symlink and length gaps, made the clock local, and took cmdit's fixes for D-05 and D-06. The 1.6.x line makes the cwd-based segments work on agnos, and the 1.7.x line makes macOS a host target. The public API is frozen
+at the freeze, the 1.4.x line finished the language-env segments, and the 1.5.x line closed the audit's symlink and length gaps, made the clock local, and took cmdit's fixes for D-05 and D-06. The 1.6.x line makes the cwd-based segments work on agnos, and the 1.7.x line makes macOS a host target and adds `leader`. The public API is frozen
 per [ADR 0007](../adr/0007-schema-freeze.md): everything below is either **additive** on a
 not-frozen surface, or routed through the documented 3-step deprecation path. No item here
 breaks a v1 config.

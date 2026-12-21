@@ -3,8 +3,8 @@
 # Per ADR 0002 each segment is a pure fn of (cfg, ctx). render_prompt
 # walks the cfg.segments array in order, resolves each name to a
 # dispatcher via the segment registry, calls it, and joins non-empty
-# outputs with cfg.separator. Trailing cfg.trailer paints regardless
-# (cosmetic — `$ ` is part of the prompt, not a segment).
+# outputs with cfg.separator. cfg.leader before them and cfg.trailer after
+# them paint regardless (cosmetic — `$ ` is part of the prompt, not a segment).
 #
 # Unknown segment names in the config warn to stderr but don't abort —
 # the user sees a shorter prompt and a clear message, never a crash.
@@ -240,8 +240,8 @@ fn _emit_powerline_transition(glyph_fg, glyph_bg, glyph): i64 {
 }
 
 # Paint segments to stdout. `side` selects the segment list (0 = left
-# / cfg.segments; 1 = right / cfg.right_segments). Trailer paints only
-# on the left — the right prompt is just segments, no `$ ` indicator
+# / cfg.segments; 1 = right / cfg.right_segments). Leader and trailer paint
+# only on the left — the right prompt is just segments, no `$ ` indicator
 # (zsh's `RPROMPT` is static decoration, not a cursor anchor).
 #
 # Two render styles are dispatched here based on `cfg.separator_style`:
@@ -262,6 +262,11 @@ fn render_prompt(cfg, ctx, side): i64 {
     var sep_len = strlen(sep);
     var glyph = cfg_separator_glyph(cfg);
     if (side != 0) { glyph = cfg_right_separator_glyph(cfg); }
+
+    if (side == 0) {
+        var leader = cfg_leader(cfg);
+        _emit(leader, strlen(leader));
+    }
 
     var n = vec_len(segs);
     var painted = 0;

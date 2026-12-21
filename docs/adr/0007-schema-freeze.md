@@ -39,6 +39,8 @@ The exhaustive set of accepted fields per `[[…]]` section. Unknown fields warn
 | `separator_glyph` | `string` | `""` | Powerline transition glyph (left-prompt) |
 | `right_separator_glyph` | `string` | `""` | Powerline transition glyph (right-prompt) |
 
+> **Update 2026-12-21** (annotation, not a revision): since 1.7.1 `[[prompt]]` also takes `leader` (string, default `""`), painted before the first left-segment and never on the right-prompt. Additive: with it unset the output is unchanged.
+
 **`[[palette]]`** — named colour slots. Key-value pairs of `name = "color"`. Names are arbitrary user-chosen identifiers; values are 16-named-ANSI strings (see §3) or the literal `"default"`.
 
 > **Update 2026-11-06** (annotation, not a revision): since 1.3.0 a palette value can be any accepted form in §3, including hex and a 256-colour index.

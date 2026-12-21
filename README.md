@@ -2,7 +2,7 @@
 
 > A fast, structured shell prompt for [agnoshi](https://github.com/MacCracken/agnoshi), zsh, and bash. Sovereign-stack equivalent of [starship](https://starship.rs/), in [Cyrius](https://github.com/MacCracken/cyrius).
 
-**Binary**: `cmdrs` (short for *commandress*). **Status**: **v1.7.0** — public API frozen at v1.0 ([ADR 0007](docs/adr/0007-schema-freeze.md)); the 1.1.x line is toolchain refreshes, the [cmdit](https://github.com/MacCracken/cmdit) CLI adoption, and a security audit, and the 1.2.x line ends in [another](docs/audit/2026-11-06-audit.md). **License**: GPL-3.0-only.
+**Binary**: `cmdrs` (short for *commandress*). **Status**: **v1.7.1** — public API frozen at v1.0 ([ADR 0007](docs/adr/0007-schema-freeze.md)); the 1.1.x line is toolchain refreshes, the [cmdit](https://github.com/MacCracken/cmdit) CLI adoption, and a security audit, and the 1.2.x line ends in [another](docs/audit/2026-11-06-audit.md). **License**: GPL-3.0-only.
 
 ## What it is
 
@@ -27,7 +27,7 @@ A small, self-contained binary that takes shell context as input (`$CWD`, last e
 ```sh
 cyrius deps                                    # resolve stdlib deps (no-op if already synced)
 cyrius build src/main.cyr build/cmdrs          # compile (binary named cmdrs)
-cyrius test                                    # 1,045 assertions across 299 tests
+cyrius test                                    # 1,058 assertions across 303 tests
 cyrius bench tests/commandress.bcyr            # per-segment + full-prompt timings
 ```
 
@@ -64,7 +64,7 @@ $ AGNOSHI_LAST_EXIT=42 cmdrs
 $ cmdrs --side=right
 
 $ cmdrs --version
-cmdrs 1.7.0
+cmdrs 1.7.1
 
 $ cmdrs --help          # generated from the flag table; prints to stderr
 ```

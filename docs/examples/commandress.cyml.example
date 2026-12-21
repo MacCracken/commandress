@@ -21,6 +21,10 @@ segments = ["cwd", "vcs", "exit"]
 # Inserted between adjacent painted segments.
 separator = " "
 
+# Painted before the first segment, on the left prompt only. "\n" leaves a blank line
+# above the prompt.
+leader = ""
+
 # Painted unconditionally at the end of the line. Include any leading
 # whitespace you want before the prompt-character.
 trailer = " $ "

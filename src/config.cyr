@@ -25,6 +25,7 @@
 #   segments              = ["cwd", "vcs", "exit"]
 #   right_segments        = ["time"]            # optional; renders when `cmdrs --side=right` is invoked
 #   separator             = " "                 # used in plain mode
+#   leader                = ""                  # left-side only; "\n" puts a blank line above the prompt
 #   trailer               = "$ "                # left-side only; right-prompt never emits the trailer
 #   separator_style       = "plain"             # or "powerline" — opt-in to bg-block + transition glyphs
 #   separator_glyph       = ""                 # left-side transition glyph (powerline mode)
@@ -129,7 +130,8 @@ var CFG_MAX_PYTHON = 344;
 var CFG_MAX_NODE = 352;
 var CFG_MAX_RUSTUP = 360;
 var CFG_TIME_UTC = 368;
-var CFG_SIZE = 376;
+var CFG_LEADER = 376;
+var CFG_SIZE = 384;
 
 # Largest ~/.commandress we will parse, in bytes.
 enum ConfigFile { CONFIG_CAP = 65536; }
@@ -149,6 +151,7 @@ enum VcsBudget {
 
 fn cfg_segments(c): i64           { return load64(c + CFG_SEGMENTS); }
 fn cfg_separator(c): i64          { return load64(c + CFG_SEPARATOR); }
+fn cfg_leader(c): i64             { return load64(c + CFG_LEADER); }
 fn cfg_trailer(c): i64            { return load64(c + CFG_TRAILER); }
 fn cfg_cwd_home_shorten(c): i64   { return load64(c + CFG_CWD_HOME_SHORTEN); }
 fn cfg_exit_hide_zero(c): i64     { return load64(c + CFG_EXIT_HIDE_ZERO); }
@@ -211,6 +214,8 @@ fn config_default(): i64 {
     # (`<segments> $ `). Users overriding the trailer in their config
     # are responsible for any surrounding spacing they want.
     store64(c + CFG_TRAILER, " $ ");
+    # Empty, so a config without `leader` renders the bytes it always has.
+    store64(c + CFG_LEADER, "");
     store64(c + CFG_CWD_HOME_SHORTEN, 1);
     store64(c + CFG_EXIT_HIDE_ZERO, 1);
     store64(c + CFG_VCS_SHOW_DIRTY, 1);
@@ -748,13 +753,14 @@ fn config_load(path): i64 {
     # emitted" on any palette ref it can't bind).
     var palette = _load_palette(sections);
 
-    # [[prompt]] — segment order + separator + trailer.
+    # [[prompt]] — segment order + separator + leader + trailer.
     var prompt_pairs = _section_pairs(sections, "prompt");
     if (prompt_pairs != 0) {
         var prompt_allowed = vec_new();
         vec_push(prompt_allowed, "segments");
         vec_push(prompt_allowed, "right_segments");
         vec_push(prompt_allowed, "separator");
+        vec_push(prompt_allowed, "leader");
         vec_push(prompt_allowed, "trailer");
         vec_push(prompt_allowed, "separator_style");
         vec_push(prompt_allowed, "separator_glyph");
@@ -763,6 +769,9 @@ fn config_load(path): i64 {
 
         var sep_v = bayan_toml_get_by_cstr(prompt_pairs, "separator");
         if (sep_v != 0) { store64(c + CFG_SEPARATOR, str_cstr(sep_v)); }
+
+        var lead_v = bayan_toml_get_by_cstr(prompt_pairs, "leader");
+        if (lead_v != 0) { store64(c + CFG_LEADER, str_cstr(lead_v)); }
 
         var trail_v = bayan_toml_get_by_cstr(prompt_pairs, "trailer");
         if (trail_v != 0) { store64(c + CFG_TRAILER, str_cstr(trail_v)); }

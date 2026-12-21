@@ -68,6 +68,7 @@ is the canonical spelling every shipped theme uses.
 segments       = ["cwd", "vcs", "exit"]     # default order
 right_segments = ["time"]                   # optional; rendered by `cmdrs --side=right`
 separator      = " "
+leader         = ""                         # painted before the first segment, left prompt only
 trailer        = " $ "
 
 [[segments.cwd]]
@@ -184,7 +185,16 @@ segments = ["cwd", "vcs"]
 trailer  = "\n$ "
 ```
 
-`separator`, `trailer` and the glyphs are printed exactly as written, so an escape such as
+A newline in `leader` leaves a blank line above the prompt, to set it apart from the last
+command's output (1.7.1). It works with a one-line or a two-line prompt:
+
+```cyml
+[[prompt]]
+leader   = "\n"
+trailer  = "\n$ "
+```
+
+`leader`, `separator`, `trailer` and the glyphs are printed exactly as written, so an escape such as
 `\u001b` reaches your terminal. That is intended for a file you wrote, but read any config you
 paste in from elsewhere.
 

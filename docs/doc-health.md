@@ -6,7 +6,7 @@ type: state
 
 # Documentation Health — commandress
 
-> **Last refresh**: 2026-12-20 (rows touched at 1.7.0; the last full re-inventory was the 1.2.3
+> **Last refresh**: 2026-12-21 (rows touched at 1.7.1; the last full re-inventory was the 1.2.3
 > sweep, 2026-11-06). | **Refresh cadence**: when docs are touched, update the affected row. **Scope**: this
 > repo only — the whole `docs/` tree, `adapters/README.md`, and root-level files. Stdlib
 > docs live in [cyrius](https://github.com/MacCracken/cyrius) and aren't audited here.
@@ -62,8 +62,8 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `README.md` | 2026-12-20 | ✅ Fresh | Status line, layout tree, roadmap pointers. `cwd`'s source names `$PWD` on agnos at 1.6.0. Platforms at 1.7.0. |
-| `CHANGELOG.md` | 2026-12-20 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.0. |
+| `README.md` | 2026-12-21 | ✅ Fresh | Status line, layout tree, roadmap pointers. `cwd`'s source names `$PWD` on agnos at 1.6.0. Platforms at 1.7.0. |
+| `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.1. |
 | `CLAUDE.md` | 2026-08-26 | 🔵 Evergreen | Process + rules. |
 | `adapters/README.md` | 2026-11-06 | ✅ Fresh | Security section rewritten around the reference rule (ADR 0011). |
 
@@ -71,8 +71,8 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `state.md` | 2026-12-20 | ✅ Fresh | **Rotates every release.** Through 1.7.0. Gained *Hosts*. |
-| `roadmap.md` | 2026-12-20 | ✅ Fresh | The 1.2.3, 1.3.x, 1.4.x and 1.5.x slots moved to the CHANGELOG. New item at 1.x.x, pinned to ADR 0015. The two cmdit rows closed at 1.5.3. The agnoshi row's commandress change shipped at 1.6.0, and the gates were re-checked. |
+| `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.7.1. Gained *Hosts*. |
+| `roadmap.md` | 2026-12-21 | ✅ Fresh | The 1.2.3, 1.3.x, 1.4.x and 1.5.x slots moved to the CHANGELOG. New item at 1.x.x, pinned to ADR 0015. The two cmdit rows closed at 1.5.3. The agnoshi row's commandress change shipped at 1.6.0, and the gates were re-checked. |
 
 ### `docs/adr/` — 18 records
 
@@ -85,7 +85,7 @@ scripts whose header comments carry rationale.
 | `0004-vcs-probe-via-sit.md` | 2026-11-06 | ✅ Fresh | Accepted. Annotated at 1.5.2 with the `sit` version this repo asks for. |
 | `0005-language-env-probe-pattern.md` | 2026-12-20 | ✅ Fresh | Accepted. Annotated at 1.2.2, 1.4.0, 1.4.1 and 1.5.0. Annotated at 1.7.0. |
 | `0006-config-path-rename.md` | 2026-05-18 | 🟢 Current | Accepted. |
-| `0007-schema-freeze.md` | 2026-12-20 | ✅ Fresh | Accepted, and load-bearing. Annotated at 1.2.2, 1.3.0, 1.3.1, 1.4.1, 1.5.0 and 1.5.1, as what it reserved shipped. Annotated at 1.7.0, for `$PATH`. |
+| `0007-schema-freeze.md` | 2026-12-21 | ✅ Fresh | Accepted, and load-bearing. Annotated at 1.2.2, 1.3.0, 1.3.1, 1.4.1, 1.5.0 and 1.5.1, as what it reserved shipped. Annotated at 1.7.0, for `$PATH`, and at 1.7.1, for `leader`. |
 | `0008-cli-parsing-via-cmdit.md` | 2026-11-06 | ✅ Fresh | Accepted. Annotated at 1.5.3. |
 | `0009-config-parsing-via-bayan.md` | 2026-11-06 | ✅ Fresh | Accepted. Its "never reads a repo-local config" is annotated as out of date. |
 | `0010-dead-code-elimination-on-every-build.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.2.2. |
@@ -120,7 +120,7 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `getting-started.md` | 2026-12-20 | ✅ Fresh | Updated at 1.2.2 and 1.2.3. Colour forms at 1.3.0, version probes at 1.4.1, long values at 1.5.0, the clock at 1.5.1, `cwd`'s source on agnos at 1.6.0. |
+| `getting-started.md` | 2026-12-21 | ✅ Fresh | Updated at 1.2.2 and 1.2.3. Colour forms at 1.3.0, version probes at 1.4.1, long values at 1.5.0, the clock at 1.5.1, `cwd`'s source on agnos at 1.6.0, `leader` at 1.7.1. |
 | `zsh-setup.md` | 2026-12-20 | ✅ Fresh | **Security-relevant repair.** New paste, executed under attack. |
 | `bash-setup.md` | 2026-12-20 | ✅ Fresh | **Security-relevant repair.** New paste, executed under attack. |
 
@@ -128,8 +128,8 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `prompt-tour.md` | 2026-11-06 | ✅ Fresh | **Security-relevant repair.** The warning no longer describes the old hook as safe. |
-| `commandress.cyml.example` | 2026-11-06 | ✅ Fresh | Gained `budget_ms` at 1.2.2, the colour forms at 1.3.0, the selector at 1.3.1, `shellout` at 1.4.1, `max_length` at 1.5.0, and the clock note at 1.5.1. |
+| `prompt-tour.md` | 2026-12-21 | ✅ Fresh | **Security-relevant repair.** The warning no longer describes the old hook as safe. `leader` at 1.7.1. |
+| `commandress.cyml.example` | 2026-12-21 | ✅ Fresh | Gained `budget_ms` at 1.2.2, the colour forms at 1.3.0, the selector at 1.3.1, `shellout` at 1.4.1, `max_length` at 1.5.0, the clock note at 1.5.1, and `leader` at 1.7.1. |
 
 ### `docs/benchmarks*` and `docs/themes/`
 

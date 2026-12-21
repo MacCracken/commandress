@@ -296,6 +296,14 @@ cd "$work"
 [[ -z "$("$bin" --help 2>/dev/null)" ]] || fail "--help wrote to stdout"
 "$bin" --no-such-flag >/dev/null 2>&1 || fail "a bad flag must not exit non-zero"
 
+# `leader` opens the left prompt as written. The right prompt has none, and the field is
+# known, so nothing reaches stderr.
+printf '[[prompt]]\nsegments = ["exit"]\nright_segments = ["exit"]\nleader = "\\n"\ntrailer = "\\n> "\n[[segments.exit]]\nfg = "default"\nhide_zero = false\n' > .commandress
+got="$(AGNOSHI_LAST_EXIT=3 "$bin" 2>&1)"
+[[ "$got" == $'\n[3]\n> ' ]] || fail "leader and trailer around one segment gave: $(printf '%q' "$got")"
+got="$(AGNOSHI_LAST_EXIT=3 "$bin" --side=right 2>&1)"
+[[ "$got" == '[3]' ]] || fail "the right prompt with a leader set gave: $(printf '%q' "$got")"
+
 # A good flag after a bad one still counts, and the error stays on stderr (audit
 # 2026-11-06, D-05). The left prompt has a trailer here and the right prompt does not.
 printf '[[prompt]]\nsegments = ["exit"]\nright_segments = ["exit"]\ntrailer = "> "\nseparator = ""\n[[segments.exit]]\nhide_zero = false\n' > .commandress

@@ -6,6 +6,47 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-21
+
+A prompt can have a blank line above it. `[[prompt]] leader` is painted before the first segment, as `trailer` is
+after the last. It is empty by default, so a config without it renders the same bytes as before.
+
+### Added
+
+- **`[[prompt]] leader`**, a string, default `""`. Left prompt only, painted even when no segment is, and printed
+  exactly as written. With `trailer` it gives a two-line prompt under a blank line:
+
+  ```cyml
+  [[prompt]]
+  leader  = "\n"
+  trailer = "\n> "
+  ```
+
+  In powerline mode it comes before the first block and adds no glyph.
+
+### Performance
+
+On an Apple M5 Pro, macOS 27.2.1. No measurable cost:
+
+| | 1.7.0 | 1.7.1 |
+|---|---|---|
+| Cold start, no config | 974 µs | 981 µs |
+| Cold start, five segments | 1,059 µs | 1,061 µs |
+| Cold start, five segments and a `leader` | — | 1,061 µs |
+| `render_prompt` | 26.37 µs | 26.38 µs |
+| Binary, arm64 macOS | 526,192 B | 526,192 B |
+
+Cold starts are medians of 1,500 interleaved runs, and `render_prompt` is the median of 5 alternating bench runs at
+equal path depth. They were timed with a different harness from 1.7.0's own entry, so compare them only with each
+other. No x86_64 or agnos figures were taken for this release.
+
+### Tests
+
+- 1,058 assertions across 303 tests, from 1,045 across 299, with 1 more skipped on macOS.
+- `scripts/smoke.sh` checks `leader` on the shipped binary, on both sides, with nothing on stderr.
+- `scripts/adapter-check.sh` checks that its newline survives `$(cmdrs)` in the zsh and bash adapters.
+- Six broken copies of the tree, each undoing one part of `leader`, all fail the suite or the smoke test.
+
 ## [1.7.0] - 2026-12-20
 
 macOS on Apple Silicon is a supported host. 1.6.0 did not compile there, and with only the compile errors fixed it

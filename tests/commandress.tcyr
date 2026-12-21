@@ -214,6 +214,7 @@ fn test_config_defaults(): i64 {
     assert_neq(c, 0, "config_default() returns non-null");
     _streq_or_dump(cfg_separator(c), " ", "default separator == \" \"");
     _streq_or_dump(cfg_trailer(c), " $ ", "default trailer == \" $ \"");
+    _streq_or_dump(cfg_leader(c), "", "default leader is empty");
     assert_eq(cfg_cwd_home_shorten(c), 1, "default cwd_home_shorten == 1");
     assert_eq(cfg_exit_hide_zero(c), 1, "default exit_hide_zero == 1");
     var segs = cfg_segments(c);
@@ -1030,6 +1031,56 @@ fn test_render_plain_right_has_no_trailer(): i64 {
     return 0;
 }
 
+# `leader` and `trailer` around one plain segment. `extra` is more of the prompt section.
+fn _leader_config(extra): i64 {
+    var head = "[[prompt]]\nsegments = [\"time\"]\nright_segments = [\"time\"]\n";
+    var rest = "\n[[segments.time]]\nformat = \"T\"\nfg = \"default\"\n";
+    var buf = alloc(1024);
+    var n = 0;
+    memcpy(buf + n, head, strlen(head));
+    n = n + strlen(head);
+    memcpy(buf + n, extra, strlen(extra));
+    n = n + strlen(extra);
+    memcpy(buf + n, rest, strlen(rest));
+    n = n + strlen(rest);
+    store8(buf + n, 0);
+    var path = _write_test_config("leader", buf);
+    var c = config_load(path);
+    sys_unlink(path);
+    return c;
+}
+
+fn test_render_leader_left_only(): i64 {
+    var c = _leader_config("leader = \"\\n\"\ntrailer = \"\\n> \"\n");
+    _streq_or_dump(cfg_leader(c), "\n", "leader decodes its newline");
+    _streq_or_dump(_render_capture(c, context_new(0, 0), 0), "\nT\n> ", "left prompt: leader, segments, trailer");
+    _streq_or_dump(_render_capture(c, context_new(0, 0), 1), "T", "right prompt: no leader");
+    return 0;
+}
+
+# A config from before `leader` existed must not move by a byte.
+fn test_render_no_leader_by_default(): i64 {
+    var c = _leader_config("trailer = \"$ \"\n");
+    _streq_or_dump(_render_capture(c, context_new(0, 0), 0), "T$ ", "no leader: the prompt starts at its first segment");
+    return 0;
+}
+
+# As the trailer does, it paints when every segment is empty. `exit` hides a zero.
+fn test_render_leader_without_segments(): i64 {
+    var c = _leader_config("segments = [\"exit\"]\nleader = \"L \"\ntrailer = \"$ \"\n");
+    _streq_or_dump(_render_capture(c, context_new(0, 0), 0), "L $ ", "leader paints with no segment painted");
+    return 0;
+}
+
+# It is not a block, so it adds no glyph and the powerline chain is as it was.
+fn test_render_leader_powerline(): i64 {
+    var c = _powerline_config("leader = \"\\n\"\nsegments = [\"time\", \"exit\"]\n", "bg = \"red\"\n");
+    _streq_or_dump(_render_capture(c, context_new(0, 7), 0),
+        "\n\x1b[30;44mT\x1b[0m\x1b[34;41m>\x1b[0m\x1b[37;41m[7]\x1b[0m\x1b[31m>\x1b[0m$ ",
+        "powerline: leader comes before the first block");
+    return 0;
+}
+
 # The chokepoint itself, which only smoke.sh could see until this file included render.cyr.
 fn test_render_sanitizes_segment_output(): i64 {
     var content = "[[prompt]]\nsegments = [\"time\"]\ntrailer = \"\"\n[[segments.time]]\nformat = \"a\\u001b[31mb\"\nfg = \"default\"\n";
@@ -1165,6 +1216,7 @@ fn test_config_load_partial_override(): i64 {
     var c = config_load(path);
     _streq_or_dump(cfg_separator(c), "::", "partial override separator");
     _streq_or_dump(cfg_trailer(c), " $ ", "partial override trailer == default");
+    _streq_or_dump(cfg_leader(c), "", "partial override leader == default");
     assert_eq(cfg_cwd_home_shorten(c), 1, "partial override cwd_home_shorten == default");
     sys_unlink(path);
     return 0;
@@ -4363,6 +4415,10 @@ fn main(): i64 {
     test_render_powerline_right_no_block_no_glyph();
     test_render_powerline_right_skips_empty_segment();
     test_render_plain_right_has_no_trailer();
+    test_render_leader_left_only();
+    test_render_no_leader_by_default();
+    test_render_leader_without_segments();
+    test_render_leader_powerline();
     test_render_sanitizes_segment_output();
     test_color_256_index();
     test_color_hex();
