@@ -14,23 +14,13 @@
 
 ## Status
 
-Current release is **1.7.4**. The public API is frozen per [ADR 0007](../adr/0007-schema-freeze.md):
+Current release is **1.8.0**. The public API is frozen per [ADR 0007](../adr/0007-schema-freeze.md):
 everything below is either **additive** on a not-frozen surface, or routed through the documented
 3-step deprecation path. No item here breaks a v1 config.
 
 | Slot | Theme |
 |---|---|
-| **1.8.0** | Additive config |
 | **1.x.x** | Unscheduled: gated on something outside this repo |
-
----
-
-## 1.8.0 — Additive config
-
-| Item | Source |
-|---|---|
-| **`budget_ms` on `cyrius_env`.** It is the only segment that shells out on a fixed budget, 5 ms. `vcs` and the three version probes take `budget_ms`. | `src/segments/cyrius_env.cyr`, `CYRIUS_ENV_BUDGET_MS`; [ADR 0007](../adr/0007-schema-freeze.md), *Per-segment `budget_ms`* |
-| **A config under `$XDG_CONFIG_HOME`.** Deferred since the config format was chosen. The name and its precedence against `~/.commandress` want an ADR first. | [ADR 0006](../adr/0006-config-path-rename.md), *Out of scope*; [ADR 0003](../adr/0003-config-format.md) |
 
 ---
 

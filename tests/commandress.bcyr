@@ -237,7 +237,7 @@ fn bench_cyrius_env_segment(): i64 {
         bench_batch_start(b);
         var bi = 0;
         while (bi < batch) {
-            cyrius_env_render();
+            cyrius_env_render(CYRIUS_BUDGET_MS);
             bi = bi + 1;
         }
         bench_batch_stop(b, batch);

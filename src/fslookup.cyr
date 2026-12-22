@@ -38,12 +38,18 @@ enum ProbeFile {
 fn _marker_exists(path, cl, marker, marker_len): i64 {
     memcpy(path + cl, marker, marker_len);
     store8(path + cl + marker_len, 0);
-    # Existence check. AGNOS has no access(2); it has stat#33
-    # (path, pathlen, statbuf) → 0 if the inode exists, and a real ext2 FS,
-    # so marker detection (.git etc.) works natively. Linux and macOS use access F_OK.
+    return path_exists(path, cl + marker_len);
+}
+
+# 1 if the NUL-terminated `path` of `len` bytes names something, of any type. A link counts
+# as what it leads to, so a dangling one is nothing.
+fn path_exists(path, len): i64 {
+    # AGNOS has no access(2); it has stat#33 (path, pathlen, statbuf) → 0 if the inode
+    # exists, and a real ext2 FS, so marker detection (.git etc.) works natively. Linux
+    # and macOS use access F_OK.
     #ifdef CYRIUS_TARGET_AGNOS
     var stbuf[48];
-    if (syscall(SYS_STAT, path, cl + marker_len, &stbuf) == 0) { return 1; }
+    if (syscall(SYS_STAT, path, len, &stbuf) == 0) { return 1; }
     #endif
     #ifndef CYRIUS_TARGET_AGNOS
     if (sys_access(path, 0) == 0) { return 1; }                 # F_OK

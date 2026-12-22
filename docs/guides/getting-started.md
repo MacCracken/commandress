@@ -63,6 +63,17 @@ Segments are independent — no shared mutable state, no ordering dependencies. 
 the header zone is TOML. Both `[[section]]` and `[section]` are accepted; `[[section]]`
 is the canonical spelling every shipped theme uses.
 
+With no `~/.commandress`, `cmdrs` reads `commandress/config.cyml` under `$XDG_CONFIG_HOME`, or under
+`~/.config` when that variable is not set ([ADR 0020](../adr/0020-config-under-xdg-config-home.md)).
+**It reads one file, never both, and `~/.commandress` wins, even an empty one.** So to move a config:
+
+```sh
+mkdir -p ~/.config/commandress && mv -i ~/.commandress ~/.config/commandress/config.cyml
+```
+
+`$XDG_CONFIG_HOME` has to be an absolute path. A relative one is ignored, because it would let whatever
+directory you are in supply your config.
+
 ```cyml
 [[prompt]]
 segments       = ["cwd", "vcs", "exit"]     # default order
@@ -115,6 +126,9 @@ you ask them to fall back on the tool itself:
 shellout  = true       # off by default
 budget_ms = 100        # optional, 1 to 1000, defaults to 50
 ```
+
+`cyrius_env` has no `shellout`: with no `VERSION` it always asks `cyrius --version`. It takes `budget_ms`,
+which defaults to 5 there. That answer is not cached, so a slow `cyrius` costs its time on every redraw.
 
 `shellout` works on `python_env`, `node_env` and `rustup_env`. A pin file stops it, even an empty one,
 and the tool only runs under a `pyproject.toml` or `requirements.txt`, a `package.json`, or a

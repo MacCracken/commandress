@@ -33,6 +33,7 @@ In scope:
 - Schema lives in `src/config.cyr` (M1 deliverable) — validates every TOML field against an allow-list; unknown fields warn but don't fail.
 - Defaults are baked into the binary — config file is optional; missing fields fall back to defaults.
 - File path: `~/.commandress.cyml` first, then `$XDG_CONFIG_HOME/commandress.cyml`, then defaults.
+  > **Update 2026-12-21** (annotation, not a revision): `~/.commandress` since [ADR 0006](0006-config-path-rename.md), then `$XDG_CONFIG_HOME/commandress/config.cyml` since 1.8.0 ([ADR 0020](0020-config-under-xdg-config-home.md)).
 
 Out of scope:
 

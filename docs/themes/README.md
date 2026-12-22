@@ -31,7 +31,7 @@ Each theme file is **self-contained** — it ships its own `[[prompt]]` block al
 cp docs/themes/commandress.cyml ~/.commandress
 ```
 
-This overwrites anything currently in `~/.commandress`. Use when you don't have a config yet — or when you don't mind starting fresh.
+This overwrites anything currently in `~/.commandress`. (If you keep your config at `~/.config/commandress/config.cyml`, copy it there: a `~/.commandress` would win over it.) Use when you don't have a config yet — or when you don't mind starting fresh.
 
 ### Existing config you want to keep
 

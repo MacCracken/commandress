@@ -1,5 +1,8 @@
 # config.cyr — CYML config loader for ~/.commandress.
 #
+# With no ~/.commandress, `$XDG_CONFIG_HOME/commandress/config.cyml` is read instead: see
+# `config_path`. One file or the other, never both.
+#
 # Schema (TOML in the header zone of a CYML file), read by bayan's TOML and CYML
 # sublibs (ADR 0009). Sub-tables are written `[[name]]`, and BOTH `[[name]]` and
 # `[name]` are accepted.
@@ -60,6 +63,8 @@
 #   fg = "..."                            # color knobs for the env segments
 #   shellout  = true                      # python_env, node_env, rustup_env: ask the tool
 #   budget_ms = 50                        # when no pin file answers. Off by default.
+#                                         # On cyrius_env, `budget_ms` alone, 5 unless set:
+#                                         # it asks `cyrius` when there is no VERSION
 #
 #   [[palette]]
 #   primary = "cyan"                      # define named slots that segments can reference
@@ -131,9 +136,10 @@ var CFG_MAX_NODE = 352;
 var CFG_MAX_RUSTUP = 360;
 var CFG_TIME_UTC = 368;
 var CFG_LEADER = 376;
-var CFG_SIZE = 384;
+var CFG_CYRIUS_BUDGET_MS = 384;
+var CFG_SIZE = 392;
 
-# Largest ~/.commandress we will parse, in bytes.
+# Largest config we will parse, in bytes.
 enum ConfigFile { CONFIG_CAP = 65536; }
 
 # Per-redraw budget for the `sit status` shellout. The healthy-host measurement was
@@ -144,6 +150,7 @@ enum ConfigFile { CONFIG_CAP = 65536; }
 enum VcsBudget {
     VCS_BUDGET_MS = 5;
     VCS_BUDGET_MAX_MS = 1000;
+    CYRIUS_BUDGET_MS = 5;                               # `cyrius --version` takes 0.4 to 1.9 ms
     SEG_MAX_DEFAULT = 128;
     SEG_MAX_LIMIT = 65535;
     PROBE_BUDGET_DEFAULT_MS = 50;                       # src/probe.cyr has the reasons
@@ -195,6 +202,7 @@ fn cfg_max_python(c): i64              { return load64(c + CFG_MAX_PYTHON); }
 fn cfg_max_node(c): i64                { return load64(c + CFG_MAX_NODE); }
 fn cfg_max_rustup(c): i64              { return load64(c + CFG_MAX_RUSTUP); }
 # 0 is off. Anything else is that probe's budget in ms. src/probe.cyr has the reasons.
+fn cfg_cyrius_budget_ms(c): i64        { return load64(c + CFG_CYRIUS_BUDGET_MS); }
 fn cfg_probe_ms_python(c): i64         { return load64(c + CFG_PROBE_MS_PYTHON); }
 fn cfg_probe_ms_node(c): i64           { return load64(c + CFG_PROBE_MS_NODE); }
 fn cfg_probe_ms_rustup(c): i64         { return load64(c + CFG_PROBE_MS_RUSTUP); }
@@ -221,6 +229,7 @@ fn config_default(): i64 {
     store64(c + CFG_VCS_SHOW_DIRTY, 1);
     store64(c + CFG_VCS_DIRTY_MARKER, "*");
     store64(c + CFG_VCS_BUDGET_MS, VCS_BUDGET_MS);
+    store64(c + CFG_CYRIUS_BUDGET_MS, CYRIUS_BUDGET_MS);
     store64(c + CFG_PROBE_MS_PYTHON, 0);
     store64(c + CFG_PROBE_MS_NODE, 0);
     store64(c + CFG_PROBE_MS_RUSTUP, 0);
@@ -525,8 +534,7 @@ fn _warn_nested_keys(sections, section_name): i64 {
 
 # Helper for segments whose [[segments.X]] block carries ONLY color
 # knobs (no booleans / strings of its own). Loads, allow-lists fg/bg/
-# style, applies. Used by hostname / user / the four env segments —
-# all introduced as configurable-only-for-color sections in v0.6.0.
+# style, applies. Used by hostname and user.
 fn _load_color_only_section(c, sgr_offset, bg_offset, max_offset, sections, name, palette): i64 {
     var pairs = _section_pairs(sections, name);
     if (pairs == 0) { return 0; }
@@ -575,6 +583,26 @@ fn _load_max_length(c, offset, pairs, section): i64 {
     if (ms < 0) { _warn_bad_field("max_length", section, "0..65535"); return 0; }
     if (ms > SEG_MAX_LIMIT) { _warn_bad_field("max_length", section, "0..65535"); return 0; }
     store64(c + offset, ms);
+    return 0;
+}
+
+# `[[segments.cyrius_env]]`: the color knobs, `max_length`, and `budget_ms` for the
+# toolchain it asks in a project with no VERSION. There is no `shellout` here: that call
+# has always been on (ADR 0014).
+fn _load_cyrius_section(c, sections, palette): i64 {
+    var name = "segments.cyrius_env";
+    var pairs = _section_pairs(sections, name);
+    if (pairs == 0) { return 0; }
+    var allowed = vec_new();
+    vec_push(allowed, "budget_ms");
+    vec_push(allowed, "max_length");
+    vec_push(allowed, "fg");
+    vec_push(allowed, "bg");
+    vec_push(allowed, "style");
+    _warn_unknown_pairs(pairs, allowed, name);
+    store64(c + CFG_CYRIUS_BUDGET_MS, _section_budget(pairs, name, CYRIUS_BUDGET_MS));
+    _load_max_length(c, CFG_MAX_CYRIUS, pairs, name);
+    _apply_seg_style(c, CFG_SGR_CYRIUS_ENV, CFG_BG_CYRIUS_ENV, pairs, palette);
     return 0;
 }
 
@@ -713,6 +741,33 @@ fn _load_palette(sections): i64 {
         syscall(SYS_WRITE, STDERR, msg, strlen(msg));
     }
     return p;
+}
+
+# Where the config is: a fresh path, or 0 when there is nowhere to look. ADR 0020.
+#
+#   1. `<home>/.commandress`, if it exists. It wins outright: whatever is in it, even
+#      nothing, the other file is not looked at.
+#   2. `<xdg>/commandress/config.cyml`, `xdg` being $XDG_CONFIG_HOME.
+#   3. `<home>/.config/commandress/config.cyml`, the XDG default, when `xdg` is unset,
+#      empty or relative.
+#
+# ⚠ A RELATIVE $XDG_CONFIG_HOME IS IGNORED, as its specification says. It would resolve
+# against the cwd, and so let a repo the user only `cd`s into supply the config. A
+# relative HOME gets no `.config` either.
+#
+# Whether 2 or 3 exists is for `config_load`, which takes a missing file as the defaults.
+fn config_path(home, xdg): i64 {
+    if (home != 0) {
+        var own = join_path(home, "/.commandress");
+        if (own == 0) { return 0; }
+        if (path_exists(own, strlen(own)) == 1) { return own; }
+    }
+    if (xdg != 0) {
+        if (load8(xdg) == 47) { return join_path(xdg, "/commandress/config.cyml"); }
+    }
+    if (home == 0) { return 0; }
+    if (load8(home) != 47) { return 0; }
+    return join_path(home, "/.config/commandress/config.cyml");
 }
 
 # Load config from `path`. On read failure (file missing / unreadable)
@@ -900,8 +955,7 @@ fn config_load(path): i64 {
       sections, "segments.hostname", palette);
     _load_color_only_section(c, CFG_SGR_USER, CFG_BG_USER, CFG_MAX_USER,
       sections, "segments.user", palette);
-    _load_color_only_section(c, CFG_SGR_CYRIUS_ENV, CFG_BG_CYRIUS_ENV, CFG_MAX_CYRIUS,
-      sections, "segments.cyrius_env", palette);
+    _load_cyrius_section(c, sections, palette);
     _load_probe_section(c, CFG_SGR_PYTHON_ENV, CFG_BG_PYTHON_ENV, CFG_PROBE_MS_PYTHON, CFG_MAX_PYTHON,
       sections, "segments.python_env", palette);
     _load_probe_section(c, CFG_SGR_NODE_ENV, CFG_BG_NODE_ENV, CFG_PROBE_MS_NODE, CFG_MAX_NODE,

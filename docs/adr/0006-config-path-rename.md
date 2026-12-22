@@ -37,6 +37,7 @@ Out of scope (deferred):
 - **Stderr warning when `~/.commandress.cyml` is present alongside `~/.commandress`.** Not needed; we're not maintaining two paths.
 - **Migration command** (`cmdrs init` or similar). Not justified for one user; `mv` is the migration. If a distribution path emerges, revisit.
 - **`$XDG_CONFIG_HOME` support.** The original [ADR 0003](0003-config-format.md) noted `$XDG_CONFIG_HOME/commandress.cyml` as a future fall-back; this remains future work and is unrelated to the home-dotfile name.
+  > **Update 2026-12-21** (annotation, not a revision): done at 1.8.0, for a user with no `~/.commandress` ([ADR 0020](0020-config-under-xdg-config-home.md)). The function named above is `config_path` in `src/config.cyr` now.
 
 ## Consequences
 

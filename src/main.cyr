@@ -1,6 +1,6 @@
 # commandress — main entry point.
 #
-# Loads ~/.commandress (defaults baked in if absent), builds the
+# Loads the config (`config_path` says from where; defaults if absent), builds the
 # per-invocation Context from env vars, and hands both to the render
 # pipeline. One redraw per invocation; the shell invokes `cmdrs` fresh
 # each prompt.
@@ -36,22 +36,6 @@ include "src/cli.cyr"
 include "src/shellout.cyr"
 include "src/render.cyr"
 
-# Build the default config-file path: `$HOME/.commandress`. Returns
-# 0 when HOME is unset (caller falls back to baked-in defaults). The
-# canonical name drops the `.cyml` extension to match the dotfile
-# convention (`.bashrc`, `.zshrc`, `.gitconfig`, ...) — see ADR 0006.
-fn _default_config_path(home): i64 {
-    if (home == 0) { return 0; }
-    var hlen = strlen(home);
-    var suffix = "/.commandress";
-    var suflen = strlen(suffix);
-    var path = alloc(hlen + suflen + 1);
-    memcpy(path, home, hlen);
-    memcpy(path + hlen, suffix, suflen);
-    store8(path + hlen + suflen, 0);
-    return path;
-}
-
 # Our own stderr writer.
 #
 # Audit 2026-08-26, P-08: this used to call cmdit's `_cmdit_eprint`. That is an
@@ -77,6 +61,8 @@ fn _print_help(cli): i64 {
     cmdit_help(cli);
     _eprint("\nContext is taken from the environment, not from flags:\n");
     _eprint("  HOME                 config lookup (~/.commandress) + `~` shortening\n");
+    _eprint("  XDG_CONFIG_HOME      with no ~/.commandress: commandress/config.cyml under\n");
+    _eprint("                       it, or under ~/.config when it is unset\n");
     _eprint("  AGNOSHI_LAST_EXIT    last command's exit status, for the `exit` segment\n");
     return 0;
 }
@@ -128,7 +114,7 @@ fn main(): i64 {
     var home = getenv("HOME");
     var last_exit = parse_last_exit(getenv("AGNOSHI_LAST_EXIT"));
 
-    var cfg = config_load(_default_config_path(home));
+    var cfg = config_load(config_path(home, getenv("XDG_CONFIG_HOME")));
     var ctx = context_new(home, last_exit);
 
     render_prompt(cfg, ctx, side);

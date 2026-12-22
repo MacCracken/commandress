@@ -40,3 +40,4 @@ Decisions about commandress — what we chose, the context, and the consequences
 | [0017](0017-agnos-working-directory.md) | On agnos the directory is agnsh's `$PWD`, and a pin keeps its rules there | Accepted |
 | [0018](0018-macos-is-a-host-target.md) | macOS on Apple Silicon is a host target, through the stdlib's wrappers | Accepted |
 | [0019](0019-local-time-through-the-stdlib.md) | The clock's zone code is the stdlib's `chrono_tz` | Accepted |
+| [0020](0020-config-under-xdg-config-home.md) | With no `~/.commandress`, the config is read from `$XDG_CONFIG_HOME` | Accepted |

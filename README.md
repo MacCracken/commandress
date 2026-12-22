@@ -2,7 +2,7 @@
 
 > A fast, structured shell prompt for [agnoshi](https://github.com/MacCracken/agnoshi), zsh, and bash. Sovereign-stack equivalent of [starship](https://starship.rs/), in [Cyrius](https://github.com/MacCracken/cyrius).
 
-**Binary**: `cmdrs` (short for *commandress*). **Status**: **v1.7.4** — public API frozen at v1.0 ([ADR 0007](docs/adr/0007-schema-freeze.md)); the 1.1.x line is toolchain refreshes, the [cmdit](https://github.com/MacCracken/cmdit) CLI adoption, and a security audit, and the 1.2.x line ends in [another](docs/audit/2026-11-06-audit.md). **License**: GPL-3.0-only.
+**Binary**: `cmdrs` (short for *commandress*). **Status**: **v1.8.0** — public API frozen at v1.0 ([ADR 0007](docs/adr/0007-schema-freeze.md)); the 1.1.x line is toolchain refreshes, the [cmdit](https://github.com/MacCracken/cmdit) CLI adoption, and a security audit, and the 1.2.x line ends in [another](docs/audit/2026-11-06-audit.md). **License**: GPL-3.0-only.
 
 ## What it is
 
@@ -10,7 +10,7 @@ A small, self-contained binary that takes shell context as input (`$CWD`, last e
 
 - **Single static binary, no runtime deps** — the Cyrius stdlib, whose `chrono_tz` gives local time ([ADR 0019](docs/adr/0019-local-time-through-the-stdlib.md)), plus two first-party AGNOS source deps ([cmdit](https://github.com/MacCracken/cmdit) for CLI parsing, [ADR 0008](docs/adr/0008-cli-parsing-via-cmdit.md); [bayan](https://github.com/MacCracken/bayan) for config parsing, [ADR 0009](docs/adr/0009-config-parsing-via-bayan.md)), compiled in. Fast cold start (default `cwd + vcs + exit` prompt renders in ~11 µs — 0.2 % of the 5 ms budget)
 - **Segment model** — independent producers (cwd / vcs / exit / time / hostname / user / language envs), each a pure function of context
-- **Config-driven** — appearance, segment order, and per-segment toggles live in a CYML file (`~/.commandress` — no extension; see [ADR 0006](docs/adr/0006-config-path-rename.md))
+- **Config-driven** — appearance, segment order, and per-segment toggles live in a CYML file (`~/.commandress` — no extension; see [ADR 0006](docs/adr/0006-config-path-rename.md) — or, without one, `~/.config/commandress/config.cyml`, [ADR 0020](docs/adr/0020-config-under-xdg-config-home.md))
 - **Sovereign stack** — VCS state comes from [`sit`](https://github.com/MacCracken/sit), not external `git` ([ADR 0004](docs/adr/0004-vcs-probe-via-sit.md))
 - **Linux, macOS and agnos** — x86_64 Linux, macOS on Apple Silicon ([ADR 0018](docs/adr/0018-macos-is-a-host-target.md)), and [agnos](https://github.com/MacCracken/agnos) through `cyrius build --agnos`. Releases carry the Linux binary; on macOS, build from source
 - **Shell-agnostic** — first-party adapters for zsh and bash ship in [`adapters/`](adapters/); agnoshi adoption is contract-locked
@@ -41,7 +41,7 @@ cyrius bench tests/commandress.bcyr            # per-segment + full-prompt timin
 | `time` | `CLOCK_REALTIME`, in the zone from `TZ` or `/etc/localtime` | strftime-subset (`%H %M %S %Y %y %m %d %%`), local time | `format`, `utc`, `max_length`, `fg`/`bg`/`style` |
 | `hostname` | `uname` nodename | Host short name | `max_length`, `fg`/`bg`/`style` |
 | `user` | `getuid()` + `/etc/passwd` | Current user; falls back to `$USER`, which is the usual source on macOS | `max_length`, `fg`/`bg`/`style` |
-| `cyrius_env` | `cyrius.cyml` ancestor + `VERSION` | Cyrius project version | `max_length`, `fg`/`bg`/`style` |
+| `cyrius_env` | `cyrius.cyml` ancestor + `VERSION`, else `cyrius --version` | Cyrius project version | `max_length`, `budget_ms`, `fg`/`bg`/`style` |
 | `python_env` | `$VIRTUAL_ENV` / `.python-version` | venv basename or pinned version | `max_length`, `fg`/`bg`/`style`, `shellout`, `budget_ms` |
 | `node_env` | `.nvmrc` ancestor walk, else the nearest `package.json`'s `engines.node` | Pinned Node version, channel or range | `max_length`, `fg`/`bg`/`style`, `shellout`, `budget_ms` |
 | `rustup_env` | `rust-toolchain` / `rust-toolchain.toml` ancestor walk | Pinned Rust toolchain | `max_length`, `fg`/`bg`/`style`, `shellout`, `budget_ms` |
@@ -64,7 +64,7 @@ $ AGNOSHI_LAST_EXIT=42 cmdrs
 $ cmdrs --side=right
 
 $ cmdrs --version
-cmdrs 1.7.4
+cmdrs 1.8.0
 
 $ cmdrs --help          # generated from the flag table; prints to stderr
 ```
@@ -74,7 +74,7 @@ Context is taken from the environment, not from flags — `HOME` for config look
 reported on stderr and still renders the left prompt, so a typo never blanks the
 prompt in `PROMPT="$(cmdrs)"` ([ADR 0008](docs/adr/0008-cli-parsing-via-cmdit.md)).
 
-Configure via `~/.commandress` — full annotated example at [`docs/examples/commandress.cyml.example`](docs/examples/commandress.cyml.example). Drop in a curated theme:
+Configure via `~/.commandress` — full annotated example at [`docs/examples/commandress.cyml.example`](docs/examples/commandress.cyml.example). To keep it under `~/.config` instead, see [Config](docs/guides/getting-started.md#config). Drop in a curated theme:
 
 ```sh
 cp docs/themes/commandress.cyml ~/.commandress       # first-party royal palette

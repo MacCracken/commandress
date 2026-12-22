@@ -115,7 +115,7 @@ fn _dispatch_user(cfg, ctx): i64 {
 # detection (cyrius.cyml walk) + VERSION-file vs shellout fallback are
 # all internal to cyrius_env_render.
 fn _dispatch_cyrius_env(cfg, ctx): i64 {
-    return cap_output(cyrius_env_render(), cfg_max_cyrius(cfg), 0);
+    return cap_output(cyrius_env_render(cfg_cyrius_budget_ms(cfg)), cfg_max_cyrius(cfg), 0);
 }
 
 # Dispatcher for the `python_env` segment. Forwards the probe budget (0 = off);

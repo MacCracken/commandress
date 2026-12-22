@@ -1,6 +1,7 @@
 # Annotated commandress config — every knob, with the reasoning.
 # Copy to ~/.commandress (no extension) and delete what you don't need;
-# anything omitted falls back to the baked-in default.
+# anything omitted falls back to the baked-in default. Or, with no
+# ~/.commandress, to ~/.config/commandress/config.cyml. See docs/adr/0020.
 #
 # SECTION SPELLING: `[[name]]` is canonical and is what every shipped theme
 # uses. Single-bracket `[name]` is also accepted and behaves identically —
@@ -80,6 +81,11 @@ budget_ms = 5
 # your machine's version, cached for 60 s. See docs/adr/0014.
 # shellout  = true
 # budget_ms = 100
+
+[[segments.cyrius_env]]
+# In a project with no VERSION this asks `cyrius --version`, for at most this many
+# milliseconds, 1 to 1000. It is not cached.
+# budget_ms = 5
 
 ---
 

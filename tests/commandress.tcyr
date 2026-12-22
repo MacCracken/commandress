@@ -840,6 +840,81 @@ fn test_config_vcs_budget_ms(): i64 {
     return 0;
 }
 
+fn test_config_cyrius_budget_ms(): i64 {
+    assert_eq(cfg_cyrius_budget_ms(config_load(0)), 5, "cyrius_env: default budget_ms");
+
+    var path = _write_test_config("cybudget", "[[segments.cyrius_env]]\nbudget_ms = 40\nmax_length = 9\nfg = \"red\"\n");
+    var c = config_load(path);
+    assert_eq(cfg_cyrius_budget_ms(c), 40, "cyrius_env: budget_ms override");
+    assert_eq(cfg_max_cyrius(c), 9, "cyrius_env: max_length beside it");
+    _streq_or_dump(cfg_sgr_cyrius_env(c), "\x1b[31m", "cyrius_env: and the colour");
+    assert_eq(cfg_vcs_budget_ms(c), VCS_BUDGET_MS, "vcs keeps its own budget");
+    sys_unlink(path);
+
+    path = _write_test_config("cybudgetb", "[[segments.cyrius_env]]\nbudget_ms = 1001\n");
+    assert_eq(cfg_cyrius_budget_ms(config_load(path)), 5, "cyrius_env: a refused value keeps the default");
+    sys_unlink(path);
+
+    path = _write_test_config("cybudgetv", "[[segments.vcs]]\nbudget_ms = 40\n");
+    assert_eq(cfg_cyrius_budget_ms(config_load(path)), 5, "vcs's budget is not cyrius_env's");
+    sys_unlink(path);
+    return 0;
+}
+
+# ---- where the config is (ADR 0020) ----
+
+fn _cfg_tree_clean(): i64 {
+    sys_unlink("/tmp/cmdrs_cfg_tst/.commandress");
+    sys_rmdir("/tmp/cmdrs_cfg_tst/.commandress");
+    sys_rmdir("/tmp/cmdrs_cfg_tst");
+    return 0;
+}
+
+fn test_config_path_precedence(): i64 {
+    _cfg_tree_clean();
+    assert_eq(sys_mkdir("/tmp/cmdrs_cfg_tst", 0x1C0), 0, "home fixture");
+    var home = "/tmp/cmdrs_cfg_tst";
+    var own = "/tmp/cmdrs_cfg_tst/.commandress";
+    var dflt = "/tmp/cmdrs_cfg_tst/.config/commandress/config.cyml";
+
+    _streq_or_dump(config_path(home, "/xdg"), "/xdg/commandress/config.cyml", "no ~/.commandress: $XDG_CONFIG_HOME");
+    _streq_or_dump(config_path(home, 0), dflt, "and with that unset, ~/.config");
+
+    file_write_all(own, "", 0);
+    _streq_or_dump(config_path(home, "/xdg"), own, "~/.commandress wins, even empty");
+    _streq_or_dump(config_path(home, 0), own, "with $XDG_CONFIG_HOME unset too");
+    sys_unlink(own);
+
+    assert_eq(sys_mkdir(own, 0x1C0), 0, "directory fixture");
+    _streq_or_dump(config_path(home, "/xdg"), own, "it wins whatever type it is");
+    sys_rmdir(own);
+
+    assert_eq(sys_symlink("/tmp/cmdrs_cfg_tst/gone", own), 0, "dangling link fixture");
+    _streq_or_dump(config_path(home, "/xdg"), "/xdg/commandress/config.cyml", "a dangling ~/.commandress is not one");
+    _cfg_tree_clean();
+    return 0;
+}
+
+# A relative $XDG_CONFIG_HOME would name a file in whatever repo the cwd is in.
+fn test_config_path_ignores_relative_xdg(): i64 {
+    var dflt = "/nonexistent-home/.config/commandress/config.cyml";
+    _streq_or_dump(config_path("/nonexistent-home", "cfg"), dflt, "a bare name is ignored");
+    _streq_or_dump(config_path("/nonexistent-home", "./cfg"), dflt, "so is ./");
+    _streq_or_dump(config_path("/nonexistent-home", "../cfg"), dflt, "and ../");
+    _streq_or_dump(config_path("/nonexistent-home", "~/.config"), dflt, "and an unexpanded ~");
+    _streq_or_dump(config_path("/nonexistent-home", ""), dflt, "and an empty one, which means unset");
+    assert_eq(config_path(0, "cfg"), 0, "with no HOME a relative one leaves nowhere to look");
+    return 0;
+}
+
+fn test_config_path_without_home(): i64 {
+    _streq_or_dump(config_path(0, "/xdg"), "/xdg/commandress/config.cyml", "$XDG_CONFIG_HOME needs no HOME");
+    assert_eq(config_path(0, 0), 0, "neither set: the defaults");
+    assert_eq(config_path("nonexistent-rel", 0), 0, "a relative HOME gets no .config");
+    _streq_or_dump(config_path("nonexistent-rel", "/xdg"), "/xdg/commandress/config.cyml", "but does not stop $XDG_CONFIG_HOME");
+    return 0;
+}
+
 # ---- powerline theme (1.2.2) ----
 fn test_theme_powerline(): i64 {
     var c = config_load("docs/themes/powerline.cyml");
@@ -1835,7 +1910,7 @@ fn test_cyrius_env_read_version_whitespace_only(): i64 {
 # End-to-end: the test process runs from the commandress project root,
 # which has both cyrius.cyml and VERSION — the segment must paint.
 fn test_cyrius_env_render_smoke(): i64 {
-    var out = cyrius_env_render();
+    var out = cyrius_env_render(CYRIUS_BUDGET_MS);
     assert_neq(out, 0, "cyrius_env_render from project tree returns non-null");
     return 0;
 }
@@ -4557,6 +4632,10 @@ fn main(): i64 {
     test_cache_key_separates_djb2_collisions();
     test_cache_key_is_fnv1a64();
     test_config_vcs_budget_ms();
+    test_config_cyrius_budget_ms();
+    test_config_path_precedence();
+    test_config_path_ignores_relative_xdg();
+    test_config_path_without_home();
     test_theme_powerline();
     test_palette_selector_picks_a_palette();
     test_palette_selected_overlays_the_base();

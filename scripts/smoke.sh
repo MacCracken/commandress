@@ -34,7 +34,8 @@ printf '3.11\033[31mX\033]0;t\007\302\001\233Y\n' > .python-version
 printf '{"engines":{"node":">=18\033]0;t\007\302\001\233"}}' > package.json
 printf '[[prompt]]\nsegments = ["python_env", "node_env"]\nright_segments = ["python_env"]\ntrailer = "> "\n' > .commandress
 export HOME="$work"
-unset VIRTUAL_ENV
+# A config of the host's own must not decide a check that has no ~/.commandress.
+unset VIRTUAL_ENV XDG_CONFIG_HOME
 
 out="$("$bin")" || fail "non-zero exit"
 [[ "$out" == *'> ' ]] || fail "the left prompt lost its trailer"
@@ -231,21 +232,26 @@ rm -f tools.log
 [[ -z "$(render_in badversion "$probes/t1")" ]] || fail "a refused VERSION fell through to the toolchain"
 [[ ! -e tools.log ]] || fail "cyrius ran past a refused VERSION"
 rm badversion/VERSION
-# Its budget is a fixed 5 ms. A shell script standing in for `cyrius` can miss that on every
-# try on a GitHub Mac, where /bin/sh starts bash: two execs and a bash start. 1.7.1's release
-# gate failed 20 of 20 that way. So this asks the real toolchain, which is native, signed,
-# and already run by the build, and so also checks the parser on what `cyrius` really prints.
-# It still gets a few tries, for a loaded runner.
+# The real toolchain, so this also checks the parser on what `cyrius` really prints. The 5 ms
+# default can be too short on a loaded runner, and 1.7.1's release gate failed that way, so
+# the budget is raised: this is not the check on it. The next one is.
 real_cyrius="$(command -v cyrius)" || fail "cyrius is not on PATH, and the cyrius_env check asks it"
 toolchain="$(cd badversion && env -i "$real_cyrius" --version | sed -n '1s/^cyrius //p')" \
     || fail "cyrius --version failed"
 [[ -n "$toolchain" ]] || fail "cyrius --version did not start with 'cyrius '"
-asked=''
-for _ in {1..20}; do
-    asked="$(render_in badversion "$(dirname "$real_cyrius")")"
-    [[ -n "$asked" ]] && break
-done
+printf 'budget_ms = 1000\n' >> probehome/.commandress
+asked="$(render_in badversion "$(dirname "$real_cyrius")")"
 [[ "$asked" == "$toolchain" ]] || fail "no VERSION at all must still ask the toolchain: '$asked', not '$toolchain'"
+
+# A toolchain slower than the default budget, and quicker than the one set above.
+mkdir -p slowcyrius
+printf '#!/bin/sh\n/bin/sleep 0.2\necho "cyrius 9.9.9"\n' > slowcyrius/cyrius
+chmod +x slowcyrius/cyrius
+[[ "$(render_in badversion "$probes/slowcyrius")" == '9.9.9' ]] || fail "cyrius_env did not get its budget_ms"
+sed '$d' probehome/.commandress > probehome/trimmed
+mv probehome/trimmed probehome/.commandress
+[[ -z "$(render_in badversion "$probes/slowcyrius")" ]] || fail "cyrius_env waited past its default budget"
+
 # The clock must agree with `date`, through the binary, for each way of naming a zone. Run
 # both twice so a minute ticking over between them is not a failure. ADR 0019.
 printf '[[prompt]]\nsegments = ["time"]\ntrailer = ""\n[[segments.time]]\nfg = "default"\nformat = "%%Y-%%m-%%d %%H:%%M"\n' > probehome/.commandress
@@ -326,6 +332,27 @@ got="$(AGNOSHI_LAST_EXIT=3 "$bin" --side=right 2>&1)"
 printf '\357\273\277[[prompt]]\nsegments = ["exit"]\ntrailer = "B> "\n[[segments.exit]]\nfg = "default"\nhide_zero = false\n' > .commandress
 got="$(AGNOSHI_LAST_EXIT=0 "$bin" 2>&1)"
 [[ "$got" == '[0]B> ' ]] || fail "a config with a BOM gave: $(printf '%q' "$got")"
+
+# Where the config comes from (ADR 0020). Each file names itself in its trailer. The repo
+# holds one too, where a relative $XDG_CONFIG_HOME would find it.
+mkdir -p where/home/.config/commandress where/xdg/commandress where/repo/cfg/commandress
+says() { printf '[[prompt]]\nsegments = ["exit"]\ntrailer = "%s"\n' "$1"; }
+says DEFAULT > where/home/.config/commandress/config.cyml
+says XDG > where/xdg/commandress/config.cyml
+says REPO > where/repo/cfg/commandress/config.cyml
+from() { (cd where/repo && env -u XDG_CONFIG_HOME HOME="$work/where/home" "$@" "$bin" 2>&1); }
+[[ "$(from)" == DEFAULT ]] || fail "~/.config is not the XDG default: '$(from)'"
+[[ "$(from XDG_CONFIG_HOME="$work/where/xdg")" == XDG ]] || fail "XDG_CONFIG_HOME was not read"
+[[ "$(from XDG_CONFIG_HOME=)" == DEFAULT ]] || fail "an empty XDG_CONFIG_HOME did not mean unset"
+for rel in cfg ./cfg ../repo/cfg; do
+    [[ "$(from XDG_CONFIG_HOME="$rel")" == DEFAULT ]] || fail "XDG_CONFIG_HOME=$rel let a repo supply the config"
+done
+[[ "$(cd where/repo && env -u HOME XDG_CONFIG_HOME="$work/where/xdg" "$bin" 2>&1)" == XDG ]] || fail "XDG_CONFIG_HOME needed a HOME"
+says OWN > where/home/.commandress
+[[ "$(from XDG_CONFIG_HOME="$work/where/xdg")" == OWN ]] || fail "~/.commandress did not win"
+: > where/home/.commandress
+got="$(from XDG_CONFIG_HOME="$work/where/xdg")"
+[[ "$got" != *XDG* && "$got" != *DEFAULT* ]] || fail "an empty ~/.commandress did not win: '$got'"
 
 # A good flag after a bad one still counts, and the error stays on stderr (audit
 # 2026-11-06, D-05). The left prompt has a trailer here and the right prompt does not.

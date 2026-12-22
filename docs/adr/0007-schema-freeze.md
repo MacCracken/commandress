@@ -23,6 +23,8 @@ The freeze comes *after* the v0.9.0 audit ([`docs/audit/2026-05-18-audit.md`](..
 
 `$HOME/.commandress`. Format implicit (CYML; documented in [ADR 0003](0003-config-format.md), filename in [ADR 0006](0006-config-path-rename.md)).
 
+> **Update 2026-12-21** (annotation, not a revision): this stands, and wins. Since 1.8.0, with no such file, `$XDG_CONFIG_HOME/commandress/config.cyml` is read, or the same under `~/.config` when that variable is unset, empty or relative ([ADR 0020](0020-config-under-xdg-config-home.md)). §5 gains `$XDG_CONFIG_HOME`, and §8 that path.
+
 ### 2. Config schema — fields
 
 The exhaustive set of accepted fields per `[[…]]` section. Unknown fields warn to stderr but don't fail (per `_warn_unknown_pairs` in `src/config.cyr`); the v1.0 freeze means *these specific* known fields cannot be removed or have their type/semantics changed.
@@ -157,6 +159,7 @@ The cache layout is implementation-bound but the public-facing `/tmp/commandress
   > **Update 2026-11-06** (annotation, not a revision): delivered at 1.3.1. The selected palette overrides `[[palette]]` slot by slot, so a variant names only what it changes and a slot it leaves out keeps its colour. An unknown name warns and leaves `[[palette]]` in force, and `palette = ""` selects nothing. The selector is a top-level key, so it goes above the first table: below one it belongs to that table, and under `[[prompt]]` the allow-list warns about it.
 - **Per-segment `budget_ms` / cache TTL override.** The M2 follow-up slot for `[[segments.vcs]]`; additive.
   > **Update 2026-11-06** (annotation, not a revision): `[[segments.vcs]] budget_ms` shipped at 1.2.2. It is additive, in whole milliseconds from 1 to 1000, and a refused value warns and keeps the default of 5.
+  > **Update 2026-12-21** (annotation, not a revision): `[[segments.cyrius_env]]` takes it too since 1.8.0, with the same range and default, so every segment that runs a tool now does.
 - **The internal `Config` struct layout.** Field offsets in `src/config.cyr` are implementation; nothing external depends on them.
 - **The cache file format.** Currently raw bytes; could become headered + checksummed without breaking the public path layout.
 - **The SGR-baking logic.** SGR strings are generated at config-load and never exposed to the user. Free to change.

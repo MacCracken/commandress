@@ -6,7 +6,7 @@ type: state
 
 # Documentation Health — commandress
 
-> **Last refresh**: 2026-12-21 (rows touched at 1.7.4; the last full re-inventory was the 1.2.3
+> **Last refresh**: 2026-12-21 (rows touched at 1.8.0; the last full re-inventory was the 1.2.3
 > sweep, 2026-11-06). | **Refresh cadence**: when docs are touched, update the affected row. **Scope**: this
 > repo only — the whole `docs/` tree, `adapters/README.md`, and root-level files. Stdlib
 > docs live in [cyrius](https://github.com/MacCracken/cyrius) and aren't audited here.
@@ -63,7 +63,7 @@ scripts whose header comments carry rationale.
 | File | Last touched | Status | Notes |
 |---|---|---|---|
 | `README.md` | 2026-12-21 | ✅ Fresh | Status line, layout tree, roadmap pointers. `cwd`'s source names `$PWD` on agnos at 1.6.0. Platforms at 1.7.0. Deps at 1.7.2: the stdlib's `chrono_tz`, and two source deps. |
-| `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.4. |
+| `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.8.0. |
 | `CLAUDE.md` | 2026-08-26 | 🔵 Evergreen | Process + rules. |
 | `adapters/README.md` | 2026-11-06 | ✅ Fresh | Security section rewritten around the reference rule (ADR 0011). |
 
@@ -71,21 +71,21 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.7.4. Gained *Hosts* at 1.7.0. The bench table is the 1.7.4 Linux run. |
-| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`. A seventh, the darshini swap, shipped in 1.7.2 itself. Every gate was re-checked on 2026-12-21. The 1.7.3 and 1.7.4 slots shipped. |
+| `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.8.0. Gained *Hosts* at 1.7.0. The bench table is the 1.8.0 Linux run. |
+| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`. A seventh, the darshini swap, shipped in 1.7.2 itself. Every gate was re-checked on 2026-12-21. The 1.7.3, 1.7.4 and 1.8.0 slots shipped, so only externally gated work is left. |
 
 ### `docs/adr/` — 18 records
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `README.md` | 2026-12-21 | ✅ Fresh | Index; 19 entries. 0016 marked superseded at 1.7.2. |
+| `README.md` | 2026-12-21 | ✅ Fresh | Index; 20 entries. 0016 marked superseded at 1.7.2. |
 | `0001-separate-repo-from-agnoshi.md` | 2026-05-15 | 🔵 Evergreen | Accepted; stands. |
 | `0002-segment-rendering-model.md` | 2026-05-17 | 🟢 Current | Accepted. Still describes the shipped model. |
-| `0003-config-format.md` | 2026-05-17 | 🟢 Current | Accepted. |
+| `0003-config-format.md` | 2026-05-17 | 🟢 Current | Accepted. Annotated at 1.8.0 for ADR 0020. |
 | `0004-vcs-probe-via-sit.md` | 2026-11-06 | ✅ Fresh | Accepted. Annotated at 1.5.2 with the `sit` version this repo asks for. |
 | `0005-language-env-probe-pattern.md` | 2026-12-20 | ✅ Fresh | Accepted. Annotated at 1.2.2, 1.4.0, 1.4.1 and 1.5.0. Annotated at 1.7.0. |
-| `0006-config-path-rename.md` | 2026-05-18 | 🟢 Current | Accepted. |
-| `0007-schema-freeze.md` | 2026-12-21 | ✅ Fresh | Accepted, and load-bearing. Annotated at 1.2.2, 1.3.0, 1.3.1, 1.4.1, 1.5.0 and 1.5.1, as what it reserved shipped. Annotated at 1.7.0, for `$PATH`, and at 1.7.1, for `leader`. |
+| `0006-config-path-rename.md` | 2026-05-18 | 🟢 Current | Accepted. Annotated at 1.8.0 for ADR 0020. |
+| `0007-schema-freeze.md` | 2026-12-21 | ✅ Fresh | Accepted, and load-bearing. Annotated at 1.2.2, 1.3.0, 1.3.1, 1.4.1, 1.5.0 and 1.5.1, as what it reserved shipped. Annotated at 1.7.0, for `$PATH`, and at 1.7.1, for `leader`. Again at 1.8.0, for ADR 0020 and `cyrius_env`'s `budget_ms`. |
 | `0008-cli-parsing-via-cmdit.md` | 2026-11-06 | ✅ Fresh | Accepted. Annotated at 1.5.3. |
 | `0009-config-parsing-via-bayan.md` | 2026-12-21 | ✅ Fresh | Accepted. Its "never reads a repo-local config" is annotated as out of date. Annotated at 1.7.3 for the bayan 1.11.7 pin. |
 | `0010-dead-code-elimination-on-every-build.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.2.2. |
@@ -98,6 +98,7 @@ scripts whose header comments carry rationale.
 | `0017-agnos-working-directory.md` | 2026-12-21 | ✅ Fresh | Accepted at 1.6.0. Why agnos asks the kernel's `getcwd`#113 and falls back to agnsh's `$PWD`, and how the name rule holds there with no `/proc`. Annotated at 1.7.2 for `sys_getcwd`. |
 | `0018-macos-is-a-host-target.md` | 2026-12-20 | ✅ Fresh | Accepted at 1.7.0. Why macOS is supported, why the watchdog is poll everywhere, and what stays guarded. |
 | `0019-local-time-through-the-stdlib.md` | 2026-12-21 | ✅ Fresh | Accepted at 1.7.2. Why the zone code is the stdlib's `chrono_tz`, and what was checked against `date` and darshini. Restates 0016's rules. |
+| `0020-config-under-xdg-config-home.md` | 2026-12-21 | ✅ Fresh | Accepted at 1.8.0. Where the config is read from, why `~/.commandress` wins, and why a relative `$XDG_CONFIG_HOME` is ignored. |
 | `template.md` | 2026-05-15 | 🔵 Evergreen | Refresh only if the ADR shape changes. |
 
 ### `docs/architecture/` — 3 notes
@@ -122,7 +123,7 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `getting-started.md` | 2026-12-21 | ✅ Fresh | Updated at 1.2.2 and 1.2.3. Colour forms at 1.3.0, version probes at 1.4.1, long values at 1.5.0, the clock at 1.5.1, `cwd`'s source on agnos at 1.6.0, `leader` at 1.7.1. The filter's two rules, and the audits to read, at 1.7.3. |
+| `getting-started.md` | 2026-12-21 | ✅ Fresh | Updated at 1.2.2 and 1.2.3. Colour forms at 1.3.0, version probes at 1.4.1, long values at 1.5.0, the clock at 1.5.1, `cwd`'s source on agnos at 1.6.0, `leader` at 1.7.1. The filter's two rules, and the audits to read, at 1.7.3. Where the config can live, at 1.8.0. |
 | `zsh-setup.md` | 2026-12-20 | ✅ Fresh | **Security-relevant repair.** New paste, executed under attack. |
 | `bash-setup.md` | 2026-12-20 | ✅ Fresh | **Security-relevant repair.** New paste, executed under attack. |
 
@@ -131,7 +132,7 @@ scripts whose header comments carry rationale.
 | File | Last touched | Status | Notes |
 |---|---|---|---|
 | `prompt-tour.md` | 2026-12-21 | ✅ Fresh | **Security-relevant repair.** The warning no longer describes the old hook as safe. `leader` at 1.7.1. |
-| `commandress.cyml.example` | 2026-12-21 | ✅ Fresh | Gained `budget_ms` at 1.2.2, the colour forms at 1.3.0, the selector at 1.3.1, `shellout` at 1.4.1, `max_length` at 1.5.0, the clock note at 1.5.1, and `leader` at 1.7.1. |
+| `commandress.cyml.example` | 2026-12-21 | ✅ Fresh | Gained `budget_ms` at 1.2.2, the colour forms at 1.3.0, the selector at 1.3.1, `shellout` at 1.4.1, `max_length` at 1.5.0, the clock note at 1.5.1, and `leader` at 1.7.1. `cyrius_env`'s `budget_ms` at 1.8.0. |
 
 ### `docs/benchmarks*` and `docs/themes/`
 

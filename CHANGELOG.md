@@ -6,6 +6,52 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-21
+
+A config can live under `~/.config`, and `cyrius_env` takes a `budget_ms`. Both are additive: with a `~/.commandress`
+and no new field, nothing changes.
+
+### Added
+
+- **A config under `$XDG_CONFIG_HOME`.** With no `~/.commandress`, `cmdrs` reads `commandress/config.cyml` under that
+  variable, or under `~/.config` when it is unset or empty. One file is read, never both, and `~/.commandress` wins
+  outright, even an empty one. A relative `$XDG_CONFIG_HOME` is ignored, as its specification says: it would resolve
+  against the working directory and let a repository supply the config. `cmdrs --help` names both places. Decision:
+  [ADR 0020](docs/adr/0020-config-under-xdg-config-home.md).
+- **`[[segments.cyrius_env]] budget_ms`**, whole milliseconds from 1 to 1000, default 5 as before. It bounds
+  `cyrius --version`, which the segment asks in a project with no `VERSION`. It was the last segment to run a tool on
+  a fixed budget. The answer is not cached, so a slow `cyrius` costs its time on every redraw.
+
+### Performance
+
+On the x86_64 Linux host. No measurable cost:
+
+| | 1.7.4 | 1.8.0 |
+|---|---|---|
+| Cold start, no config | 513 µs, 553 µs | 504 µs, 545 µs |
+| Cold start, the `commandress` theme | 698 µs, 690 µs | 691 µs, 682 µs |
+| Binary, x86_64 Linux | 172,032 B | 172,256 B (+224 B) |
+| Binary, `--agnos` | 163,640 B | 167,960 B (+4,320 B) |
+
+Cold starts are medians of 1,500 interleaved runs, in two passes with the order swapped, from a perl harness whose own
+fork is in the figure: compare them only with each other. `render_prompt` is 9.00 µs in the run recorded in
+`history.csv`.
+
+### Tests
+
+- 1,119 assertions across 315 tests, from 1,093 across 311: every branch of the precedence, five spellings of a
+  relative or empty `$XDG_CONFIG_HOME`, no `HOME`, a dangling `~/.commandress`, and the new budget beside `vcs`'s.
+- `scripts/smoke.sh` checks where the config comes from on the shipped binary, from inside a repository that holds one
+  where a relative `$XDG_CONFIG_HOME` would find it. It clears the host's own `$XDG_CONFIG_HOME` first.
+- `scripts/smoke.sh` raises `cyrius_env`'s budget and asks the real toolchain once, where it had tried up to 20 times
+  against the fixed one. A slow stand-in checks both the raised budget and the default.
+- Eight mutants are each caught by the suite, the smoke test or both, the relative-path guard among them.
+
+### Documentation
+
+- ADR 0020. ADRs 0003, 0006 and 0007 are annotated. `roadmap.md`: the 1.8.0 slot is done, and what is left waits on
+  something outside this repository.
+
 ## [1.7.4] - 2026-12-21
 
 A release publishes the binary CI tested, not a second build of the same source. A cache entry written just after a
