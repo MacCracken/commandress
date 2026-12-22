@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tests
+
+- `scripts/smoke.sh` checks the `cyrius_env` fallback with the real `cyrius`, not a shell script standing in for it.
+  The fallback's budget is a fixed 5 ms, and on a GitHub Mac `/bin/sh` starts bash, so the stand-in missed it on all
+  20 tries and failed 1.7.1's release gate. The same check passed in 1.7.0's run, so it was a race. The real toolchain
+  is native and the build has already run it, and the check now also covers the parser on what `cyrius --version`
+  really prints. The smoke test therefore needs `cyrius` on PATH, as the build does.
+
 ## [1.7.1] - 2026-12-21
 
 A prompt can have a blank line above it. `[[prompt]] leader` is painted before the first segment, as `trailer` is

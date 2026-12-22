@@ -9,6 +9,8 @@
 # Runs on Linux and macOS, so it keeps to what bash 3.2 and both userlands have: no
 # `timeout`, no `sed -i`, and tools from /bin where the two disagree.
 #
+# It needs `cyrius` on PATH, as the build does: the cyrius_env check asks the real one.
+#
 # SMOKE_BUDGET_US overrides the 5 ms cold-start budget. It takes the best of 21 runs,
 # because a stall shows in every run and scheduler noise does not.
 set -euo pipefail
@@ -221,14 +223,21 @@ rm -f tools.log
 [[ -z "$(render_in badversion "$probes/t1")" ]] || fail "a refused VERSION fell through to the toolchain"
 [[ ! -e tools.log ]] || fail "cyrius ran past a refused VERSION"
 rm badversion/VERSION
-# Its budget is a fixed 5 ms, which a shell script standing in for `cyrius` can miss on macOS
-# (a native one does not), so it gets a few tries.
+# Its budget is a fixed 5 ms. A shell script standing in for `cyrius` can miss that on every
+# try on a GitHub Mac, where /bin/sh starts bash: two execs and a bash start. 1.7.1's release
+# gate failed 20 of 20 that way. So this asks the real toolchain, which is native, signed,
+# and already run by the build, and so also checks the parser on what `cyrius` really prints.
+# It still gets a few tries, for a loaded runner.
+real_cyrius="$(command -v cyrius)" || fail "cyrius is not on PATH, and the cyrius_env check asks it"
+toolchain="$(cd badversion && env -i "$real_cyrius" --version | sed -n '1s/^cyrius //p')" \
+    || fail "cyrius --version failed"
+[[ -n "$toolchain" ]] || fail "cyrius --version did not start with 'cyrius '"
 asked=''
 for _ in {1..20}; do
-    asked="$(render_in badversion "$probes/t1")"
+    asked="$(render_in badversion "$(dirname "$real_cyrius")")"
     [[ -n "$asked" ]] && break
 done
-[[ "$asked" == '9.9.9' ]] || fail "no VERSION at all must still ask the toolchain: '$asked'"
+[[ "$asked" == "$toolchain" ]] || fail "no VERSION at all must still ask the toolchain: '$asked', not '$toolchain'"
 # The clock must agree with `date`, through the binary, for each way of naming a zone. Run
 # both twice so a minute ticking over between them is not a failure. ADR 0016.
 printf '[[prompt]]\nsegments = ["time"]\ntrailer = ""\n[[segments.time]]\nfg = "default"\nformat = "%%Y-%%m-%%d %%H:%%M"\n' > probehome/.commandress

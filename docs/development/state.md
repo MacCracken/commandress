@@ -173,8 +173,8 @@ External (non-AGNOS, third-party): none, and none planned. The 1.1.5 cmdit adopt
 - **`vcs` renders empty on this repo at the default budget.** Measured 2026-11-06 on `sit` 1.13.3: `sit status` takes 350 ms here, clean or dirty, and 0.76 ms on a one-file repo, against the 5 ms budget. `budget_ms = 1000` shows `main*`. 1.5.2 behaves the same, and this is why `vcs_render` reads 65.6 µs at 1.5.3 against 8.4 µs at 1.5.2.
 - **`cyrius deps --locked` still exits 0 on a stale pin**, printing a `note:`. `scripts/lock-check.sh` catches it by regenerating, so this repo does not depend on it. Pinned upstream on the roadmap.
 - **Single-bracket `[section]` config** is supported and documented in the getting-started guide. `[[section]]` stays canonical, because every theme and example uses it. The suite pins both.
-- **The macOS CI job has not passed on a runner yet.** Its first run, 2026-12-20 at `f4e6bad`, passed the build and the suite and stopped in `smoke.sh`, where `hostname` was not what `uname -n` printed. The likely cause, a name over 64 characters, is fixed, and the check now prints both names. The rest of `smoke.sh`, with the 5 ms cold-start gate, the adapter check and the bench gate have not run on one. Cold start was 1.7 ms on an M5 Pro, and a runner is slower.
-- **The Linux CI job passed on a runner** in the same run, `smoke.sh` and its 5 ms gate included.
+- **The macOS CI job has passed on a runner once, and it is flaky.** Its first run, 2026-12-20 at `f4e6bad`, stopped in `smoke.sh` on `hostname`, fixed in 1.7.0. 1.7.0's run at `abb4694` passed every step, the 5 ms cold-start gate included. 1.7.1's release gate at `d8188f8` stopped in `smoke.sh` again: the `cyrius_env` fallback has a fixed 5 ms budget, and a `/bin/sh` stand-in for `cyrius` missed it on all 20 tries. Under Unreleased the check asks the real toolchain instead, which has not run on a runner yet. macOS arm64 runners also queue for hours, which GitHub puts down to capacity.
+- **The Linux CI job passes on a runner**, `smoke.sh` and its 5 ms gate included.
 
 ## Next
 
