@@ -269,4 +269,4 @@ Detailed setup + customization in [`zsh-setup.md`](zsh-setup.md) and [`bash-setu
 
 ## Next
 
-See [`../development/roadmap.md`](../development/roadmap.md) for the milestone plan and [`../adr/template.md`](../adr/template.md) for writing decision records.
+See [`../development/roadmap.md`](../development/roadmap.md) for what is left to do and [`../adr/template.md`](../adr/template.md) for writing decision records.

@@ -14,7 +14,7 @@
 #
 # Contract-only. As of commandress v0.8.0, the prompt-cmd contract
 # below is **defined**; **agnoshi has not yet adopted it**. agnoshi
-# currently renders its prompt internally (`src/prompt.cyr`). When
+# prints its own prompt (`interactive_loop`, `src/agnsh.cyr`). When
 # agnoshi reads `$AGNOSHI_PROMPT_CMD` and shells out per redraw,
 # sourcing this file flips the prompt over to `cmdrs` with zero
 # extra config. Until then, this file just sets the env var — a
@@ -29,6 +29,10 @@
 #      Empty / unset → agnoshi falls back to its built-in prompt.
 #   2. Before invoking the command, agnoshi exports:
 #        AGNOSHI_LAST_EXIT  — exit code of the user's last command
+#        AGNOSHI_MODE       — auto, assist, human or strict: how much
+#                             agnoshi may do without asking. cmdrs draws
+#                             it. ⚠ No release reads it yet: see
+#                             docs/development/roadmap.md.
 #        (other env passes through unchanged — HOME / PWD / VIRTUAL_ENV
 #        / TZ / etc. — so segments that read them work transparently)
 #      On agnos, since commandress 1.6.0, cmdrs asks the kernel for the
@@ -36,7 +40,8 @@
 #      `PWD` agnsh 2.2.0 exports. On an older kernel `$PWD` is the only
 #      source, taken only in that normalized form (ADR 0017).
 #   3. agnoshi runs `$AGNOSHI_PROMPT_CMD` (left-prompt) and captures
-#      stdout as the prompt string. The captured output may contain
+#      stdout as the prompt string: the whole prompt, the mode included,
+#      so agnoshi prints no prefix of its own. The captured output may contain
 #      raw ANSI SGR escapes; agnoshi is responsible for any width-
 #      accounting markers its readline-equivalent needs (cf. bash's
 #      \001..\002 wrap in `bash.sh`, and the %{ %} wrap in `zsh.sh`).

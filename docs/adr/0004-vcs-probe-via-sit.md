@@ -38,6 +38,7 @@ Out of scope (deferred):
 
 - **Per-segment timeout enforcement** — landing in v0.4.0 (or M6's perf hardening). Implementation needs a non-blocking pipe + `poll`/`select` watchdog; ~100 LoC of fork+pipe+poll+kill discipline that deserves its own slot. `sit status` is fast enough on healthy repos that v0.3.0 ships without a runtime watchdog. Noted as a known gap in `state.md`.
 - **Ahead/behind counts.** `sit status` doesn't surface remote-tracking divergence today; would need a second probe. Layered as v0.4.x.
+  > **Update 2026-12-21** (annotation, not a revision): not built, and not by a second probe. `sit status` still prints neither this nor a detached HEAD's commit, so both are filed in sit, as `docs/development/issues/2026-12-21-sit-status-ahead-behind-and-detached-commit.md`. See the [roadmap](../development/roadmap.md).
 - **Detached-HEAD / tag/commit-hash display.** When `sit status` reports something other than `On branch <name>` (e.g. a checkout of a tag or raw commit), the segment renders empty rather than misparse. Improvement track.
 - **External `git` fallback.** Not provided. Users wanting `git` can re-derive their own segment locally; the first-party default is `sit`. If demand surfaces from a real consumer, file an issue.
 

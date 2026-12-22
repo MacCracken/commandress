@@ -22,6 +22,15 @@ A small, self-contained binary that takes shell context as input (`$CWD`, last e
 - Not a port of starship — convergent design, separate implementation, Cyrius-native conventions
 - Not a polyglot VCS surface — the vcs segment shells out to `sit` only; there's no external-`git` fallback (per [ADR 0004](docs/adr/0004-vcs-probe-via-sit.md))
 
+Decided against, so nobody has to propose them again:
+
+- **Windows.** The hosts are Linux and macOS on Apple Silicon ([ADR 0018](docs/adr/0018-macos-is-a-host-target.md)), and agnos is a build target.
+- **A GUI or TUI config editor.** Editing a file is fine.
+- **Plugins, or segments loaded at run time.** They break the static binary. Segments are first-party.
+- **Animation, blink, or any render that keeps state.** One render per redraw, by design.
+- **A multi-line prompt by default.** `leader` and `trailer` make one for whoever wants it.
+- **`[section]` as the canonical config spelling.** It works. `[[section]]` stays the documented one, because every theme and example uses it.
+
 ## Build
 
 ```sh
@@ -138,7 +147,7 @@ commandress/
     ├── themes/                                # curated drop-in palettes
     ├── examples/                              # runnable examples + annotated config
     └── development/
-        ├── roadmap.md                         # post-v1 sequencing
+        ├── roadmap.md                         # what is left to do
         └── state.md                           # live state snapshot
 ```
 
@@ -149,7 +158,7 @@ commandress/
 - [`docs/examples/commandress.cyml.example`](docs/examples/commandress.cyml.example) — annotated config showing every knob
 - [`docs/guides/getting-started.md`](docs/guides/getting-started.md) — build + first run
 - [`docs/development/state.md`](docs/development/state.md) — current version, sizes, benchmarks, in-flight work
-- [`docs/development/roadmap.md`](docs/development/roadmap.md) — post-v1 sequencing, every item pinned to the line that defers it
+- [`docs/development/roadmap.md`](docs/development/roadmap.md) — what is left to do, and what each item waits on
 - [`docs/adr/`](docs/adr/) — architectural decisions (rendering model, config format, VCS-via-sit, schema freeze, cmdit adoption, config parsing via bayan, build DCE)
 - [`docs/architecture/`](docs/architecture/) — non-obvious invariants (prompt render budget, shellout watchdog, etc.)
 - [`docs/audit/2026-08-26-audit.md`](docs/audit/2026-08-26-audit.md) — latest security audit (1.1.6 P-1 sweep); prior pass [2026-05-18](docs/audit/2026-05-18-audit.md)

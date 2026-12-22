@@ -1,56 +1,47 @@
 # commandress — Roadmap
 
-> **Post-v1 sequencing.** State lives in [`state.md`](state.md); this file is the
-> *order* — what ships in which release, against what gate. Shipped work moves to
-> [`../../CHANGELOG.md`](../../CHANGELOG.md); only next-up and future work lives here.
->
-> Every item below is **pinned work**: it exists because something in the codebase,
-> an audit, or an ADR defers it. Each carries a **source** link back to the line that
-> defers it, so the roadmap and the code cannot drift apart. If you add a `TODO`,
-> `deferred`, or `follow-up` to the source, add it here too — that is the contract.
->
-> Version slots are **planned sequencing, not commitments**. Items move between slots
-> as priorities change; what does not move is the pinned list itself.
+What is left to do, and nothing else. What shipped is in [`CHANGELOG.md`](../../CHANGELOG.md), what is true now is in
+[`state.md`](state.md), and what this project will not do is in the [README](../../README.md#what-it-is-not).
 
-## Status
+If you defer something in the source, an ADR or an audit, add it here in the same change, with a link to the line that
+defers it. The public API is frozen ([ADR 0007](../adr/0007-schema-freeze.md)), so anything added has to be additive or
+take that ADR's deprecation path.
 
-Current release is **1.8.0**. The public API is frozen per [ADR 0007](../adr/0007-schema-freeze.md):
-everything below is either **additive** on a not-frozen surface, or routed through the documented
-3-step deprecation path. No item here breaks a v1 config.
+## Ready to do here
 
-| Slot | Theme |
-|---|---|
-| **1.x.x** | Unscheduled: gated on something outside this repo |
+### `cmdrs` shows agnoshi's mode
 
----
+agnoshi has a mode, `auto`, `assist`, `human` or `strict`, that says how much it may do without asking. Its own prompt always
+shows it. When `cmdrs` prints the prompt it has to, from `$AGNOSHI_MODE` (the user's ruling, 2026-12-21; point 2 of the
+contract in [`adapters/agnoshi.sh`](../../adapters/agnoshi.sh)). agnoshi's half waits for the release that has this.
 
-## 1.x.x — Unscheduled: gated on something outside this repo
+To settle when it is built: a new `mode` segment only shows where a config lists it, and no config or theme does yet. So
+someone could turn `cmdrs` on and stop seeing the mode. Drawing it first whenever the variable is set and the config does
+not place it would close that.
 
-These are **not** in a numbered slot because commandress cannot schedule them. Each is listed with
-what would unblock it, so the gate is checkable rather than folkloric.
+## Waiting on another project
 
-| Item | Real gate | Checked |
-|---|---|---|
-| **agnoshi adoption** — flips on when agnoshi reads `$AGNOSHI_PROMPT_CMD` per redraw. The 5-point contract is specified in `adapters/agnoshi.sh`. Nothing is left to do in this repo: since 1.6.0 the cwd-based segments render on agnos ([ADR 0017](../adr/0017-agnos-working-directory.md)). | agnoshi implements the contract | Re-checked 2026-12-21: agnoshi's `main` is `63484f6` of 2026-11-03, its newest tag is 2.2.0, and `src/prompt.cyr` does not read it. `adapters/agnoshi.sh:16` — *"agnoshi has not yet adopted it"* |
-| **A macOS release binary** — releases carry the Linux one only. | A Developer ID signature and notarization, without which Gatekeeper blocks the download | [ADR 0018](../adr/0018-macos-is-a-host-target.md) |
-| **`vcs`: ahead/behind counts, and a commit on a detached HEAD.** On a detached HEAD `vcs` shows `(detached)`, which is what `sit` prints as the branch. | `sit status` reports a commit and remote divergence | Checked 2026-12-21 against `sit` 1.13.5's source. [ADR 0004](../adr/0004-vcs-probe-via-sit.md), *Out of scope* |
+Each needs something this repository cannot do, so none has a release. Check the gate before repeating it: several here
+had closed without anyone noticing.
 
-> **Check the gate before repeating it.** Gates in this repo have gone stale without anyone
-> noticing: cyrius Item 3 had shipped, and the `[[X]]` workaround it justified was unnecessary.
-> The `cyrius deps --locked` item closed the same way: on cyrius 6.7.24 a stale pin exits 1, where
-> it used to print a `note:` and exit 0 (checked 2026-12-21). Re-test each gate at a toolchain
-> refresh rather than carrying the claim forward.
+### agnoshi uses `cmdrs` as its prompt
 
----
+**Waits on**: agnoshi running `$AGNOSHI_PROMPT_CMD` for each prompt, by the contract in
+[`adapters/agnoshi.sh`](../../adapters/agnoshi.sh). Filed in agnoshi on 2026-12-21, as
+`docs/development/issue/2026-12-21-run-agnoshi-prompt-cmd-for-commandress.md`, which says what 2.2.0 lacks. It waits in turn
+for the mode, above.
 
-## Explicitly not planned
+The rest of this side is done: the cwd-based segments render on agnos since 1.6.0
+([ADR 0017](../adr/0017-agnos-working-directory.md)).
 
-Restated so nobody re-proposes them:
+### `vcs` shows ahead/behind counts, and the commit of a detached HEAD
 
-- **Windows support** — the hosts are Linux and, since 1.7.0, macOS on Apple Silicon ([ADR 0018](../adr/0018-macos-is-a-host-target.md)). agnos is a build target. Other OSes are not.
-- **GUI / TUI config editor** — editing a config file is fine.
-- **Plugin system / dynamic segment loading** — breaks the static-binary story; segments are first-party.
-- **Right-prompt animation, blink, stateful render** — the render is one-shot by design.
-- **Multi-line prompts as the default** — configurable with `leader` and `trailer`; not the default.
-- **External `git` fallback for `vcs`** — `sit` is the AGNOS-native VCS and the only backend ([ADR 0004](../adr/0004-vcs-probe-via-sit.md)).
-- **Changing the canonical `[[X]]` config spelling to `[X]`** — single-bracket now *works* and is documented as accepted, but `[[X]]` stays canonical: every shipped theme and example uses it, and a churn of every user's config buys nothing.
+**Waits on**: `sit status` printing them. Filed in sit on 2026-12-21, as
+`docs/development/issues/2026-12-21-sit-status-ahead-behind-and-detached-commit.md` and under *On request* on its
+roadmap. Until then a detached HEAD shows as `(detached)`, which is what `sit` 1.13.5 prints. Deferred by
+[ADR 0004](../adr/0004-vcs-probe-via-sit.md).
+
+### A macOS release binary
+
+**Waits on**: a Developer ID certificate and notarization, without which Gatekeeper blocks the download. Building from
+source works. Deferred by [ADR 0018](../adr/0018-macos-is-a-host-target.md).

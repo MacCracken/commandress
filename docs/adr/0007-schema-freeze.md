@@ -137,6 +137,8 @@ The five-point contract in [`adapters/agnoshi.sh`](../../adapters/agnoshi.sh)'s 
 4. Optional `--side=right` for right-prompt.
 5. Direct exec semantics (no shell-string interpretation of `$AGNOSHI_PROMPT_CMD`).
 
+> **Update 2026-12-21** (annotation, not a revision): point 2 gains `$AGNOSHI_MODE` (`auto`, `assist`, `human` or `strict`), which agnoshi exports and `cmdrs` is to draw, so the mode is not lost when `cmdrs` prints the whole prompt. The user's ruling. No shell had adopted the contract, and an unset variable changes nothing. No release reads it yet: see the [roadmap](../development/roadmap.md).
+
 ### 8. File paths
 
 | Path | Purpose | Owner |

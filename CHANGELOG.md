@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Documentation
+
+- `roadmap.md` holds what is left: one item to do here, and three that wait on another project. The list of things decided against moved to the
+  README, under *What it is not*.
+- What agnoshi lacks for the prompt contract is filed there, read from its source. The adapter and `state.md` had named
+  the wrong file: agnsh prints its prompt in `src/agnsh.cyr`, and `src/prompt.cyr` is not in its binary.
+- The agnoshi contract gains `$AGNOSHI_MODE`, which agnoshi exports and `cmdrs` is to draw. As it was written, the mode
+  would have disappeared once `cmdrs` printed the prompt. No code reads it yet: it is on the roadmap.
+- `vcs`'s ahead/behind counts and a detached HEAD's commit are filed in sit, and ADR 0004 says so.
+
 ## [1.8.0] - 2026-12-21
 
 A config can live under `~/.config`, and `cyrius_env` takes a `budget_ms`. Both are additive: with a `~/.commandress`

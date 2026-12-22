@@ -72,7 +72,7 @@ scripts whose header comments carry rationale.
 | File | Last touched | Status | Notes |
 |---|---|---|---|
 | `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.8.0. Gained *Hosts* at 1.7.0. The bench table is the 1.8.0 Linux run. |
-| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`. A seventh, the darshini swap, shipped in 1.7.2 itself. Every gate was re-checked on 2026-12-21. The 1.7.3, 1.7.4 and 1.8.0 slots shipped, so only externally gated work is left. |
+| `roadmap.md` | 2026-12-21 | ✅ Fresh | One item to do here, and three waiting on another project, with the gate and when it was read. Rewritten after 1.8.0: the slots are done, and what was decided against is in the README. |
 
 ### `docs/adr/` — 18 records
 
@@ -82,10 +82,10 @@ scripts whose header comments carry rationale.
 | `0001-separate-repo-from-agnoshi.md` | 2026-05-15 | 🔵 Evergreen | Accepted; stands. |
 | `0002-segment-rendering-model.md` | 2026-05-17 | 🟢 Current | Accepted. Still describes the shipped model. |
 | `0003-config-format.md` | 2026-05-17 | 🟢 Current | Accepted. Annotated at 1.8.0 for ADR 0020. |
-| `0004-vcs-probe-via-sit.md` | 2026-11-06 | ✅ Fresh | Accepted. Annotated at 1.5.2 with the `sit` version this repo asks for. |
+| `0004-vcs-probe-via-sit.md` | 2026-12-21 | ✅ Fresh | Accepted. Annotated at 1.5.2 with the `sit` version this repo asks for. Again after 1.8.0: ahead/behind is filed in sit. |
 | `0005-language-env-probe-pattern.md` | 2026-12-20 | ✅ Fresh | Accepted. Annotated at 1.2.2, 1.4.0, 1.4.1 and 1.5.0. Annotated at 1.7.0. |
 | `0006-config-path-rename.md` | 2026-05-18 | 🟢 Current | Accepted. Annotated at 1.8.0 for ADR 0020. |
-| `0007-schema-freeze.md` | 2026-12-21 | ✅ Fresh | Accepted, and load-bearing. Annotated at 1.2.2, 1.3.0, 1.3.1, 1.4.1, 1.5.0 and 1.5.1, as what it reserved shipped. Annotated at 1.7.0, for `$PATH`, and at 1.7.1, for `leader`. Again at 1.8.0, for ADR 0020 and `cyrius_env`'s `budget_ms`. |
+| `0007-schema-freeze.md` | 2026-12-21 | ✅ Fresh | Accepted, and load-bearing. Annotated at 1.2.2, 1.3.0, 1.3.1, 1.4.1, 1.5.0 and 1.5.1, as what it reserved shipped. Annotated at 1.7.0, for `$PATH`, and at 1.7.1, for `leader`. Again at 1.8.0, for ADR 0020 and `cyrius_env`'s `budget_ms`. And after it, for `$AGNOSHI_MODE`. |
 | `0008-cli-parsing-via-cmdit.md` | 2026-11-06 | ✅ Fresh | Accepted. Annotated at 1.5.3. |
 | `0009-config-parsing-via-bayan.md` | 2026-12-21 | ✅ Fresh | Accepted. Its "never reads a repo-local config" is annotated as out of date. Annotated at 1.7.3 for the bayan 1.11.7 pin. |
 | `0010-dead-code-elimination-on-every-build.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.2.2. |

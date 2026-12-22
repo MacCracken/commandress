@@ -179,7 +179,7 @@ External (non-AGNOS, third-party): none, and none planned. The 1.1.5 cmdit adopt
 > true right now — not a second copy of the plan. It was both until the 2026-08-26 doc
 > sweep, and the two copies had drifted.
 
-- **agnoshi adoption pending, and nothing here is left to do.** Since 1.6.0 `cmdrs_getcwd` answers on agnos, from the kernel's `getcwd`#113 or agnsh's `$PWD`, so the cwd-based segments render there (ADR 0017). `/home/macro/Repos/agnoshi/src/prompt.cyr` still renders its own prompt at agnoshi 2.2.0. When agnoshi reads `$AGNOSHI_PROMPT_CMD` per redraw (5-point contract in `adapters/agnoshi.sh`, including the F-12 no-re-expand rule), sourcing the adapter yields a commandress-rendered prompt.
+- **agnoshi adoption pending, and one thing is left to do here**: showing its mode, from `$AGNOSHI_MODE`. Since 1.6.0 `cmdrs_getcwd` answers on agnos, from the kernel's `getcwd`#113 or agnsh's `$PWD`, so the cwd-based segments render there (ADR 0017). agnsh 2.2.0 prints its own prompt, in `interactive_loop` (`src/agnsh.cyr`). What it lacks is filed in agnoshi: see the [roadmap](roadmap.md).
 - **Upstream gates, with the date each was last checked** — a gate is a claim about the world and it expires:
   - **Cyrius Item 3 (single-bracket TOML) — CLOSED.** Re-tested 2026-08-26 against the 6.5.35 stdlib: `toml_get_sections` finds a single-bracket `[toolchain]`, and the config loader reads `[prompt]` end to end (pinned by `test_config_accepts_single_bracket_sections`). This had been carried as a blocker in two source files and the roadmap; `rust-toolchain.toml` is now scheduled work, not blocked work.
   - **Cyrius Item 8 (no stdlib `which()`) — CLOSED, and used.** cyrius 6.7.20 shipped `path_which`, and 1.7.0 calls it.
@@ -189,7 +189,7 @@ External (non-AGNOS, third-party): none, and none planned. The 1.1.5 cmdit adopt
 - **Single-bracket `[section]` config** is supported and documented in the getting-started guide. `[[section]]` stays canonical, because every theme and example uses it. The suite pins both.
 - **The macOS CI job passes on a runner.** Its first run, 2026-12-20 at `f4e6bad`, stopped in `smoke.sh` on `hostname`, fixed in 1.7.0, whose run passed. 1.7.1's first release run at `d8188f8` stopped in `smoke.sh` on a race: the `cyrius_env` fallback has a fixed 5 ms budget, and a `/bin/sh` stand-in for `cyrius` missed it on all 20 tries. With the check asking the real toolchain, CI and the release gate at `412bf69` passed on macOS. macOS arm64 runners can queue for hours, which GitHub puts down to capacity.
 - **The Linux CI job passes on a runner**, `smoke.sh` and its 5 ms gate included.
-- **The release handoff works on GitHub.** 1.7.4 was its first run: the published binary's digest was the one a local build of the same source gave, worked out before the tag.
+- **The release handoff works on GitHub.** 1.7.4 was its first run, and 1.8.0 its second: the published binary's digest was the one a local build of the same source gave, worked out before the tag.
 
 ## Next
 

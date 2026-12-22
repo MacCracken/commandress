@@ -232,4 +232,4 @@ values arrived at 1.3.0, multi-palette at 1.3.1, `package.json` `engines.node` a
 opt-in version probes at 1.4.1, `max_length` on every segment at 1.5.0, and local time at 1.5.1.
 
 What is genuinely still ahead is sequenced in
-[`../development/roadmap.md`](../development/roadmap.md). Every item there is pinned to the line of code that defers it.
+[`../development/roadmap.md`](../development/roadmap.md). Every item there says what it waits on.
