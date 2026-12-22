@@ -43,9 +43,13 @@ dce = true
 #
 # 1.7.0: `sys` is added for `sys_uname`, which the `hostname` segment calls: macOS has no
 # uname(2), and the stdlib builds the answer from sysctl there (ADR 0018).
+#
+# 1.7.2: `chrono_tz` is added for the `time` segment's local time, which darshini's
+# `src/tz.cyr` gave until then. The `[deps.darshini]` pin, and the `lib/darshana.cyr` it
+# vendored, are gone (ADR 0019).
 stdlib = ["string", "fmt", "alloc", "io", "vec", "str", "syscalls", "assert", "args", "bench",
           "chrono", "fnptr", "process", "pwd", "tagged", "result", "hashseed",
-          "atomic", "math", "slice", "sys"]
+          "atomic", "math", "slice", "sys", "chrono_tz"]
 
 # ── AGNOS first-party deps ───────────────────────────────────────
 # bayan — the data-format library that absorbed `lib/toml.cyr` and `lib/cyml.cyr`.
@@ -84,19 +88,4 @@ git = "https://github.com/MacCracken/cmdit.git"
 # path = "../cmdit"   # dev override; only CYRIUS_LOCAL=1 uses it
 tag = "1.5.1"
 modules = ["dist/cmdit.cyr"]
-
-# darshini — its `src/tz.cyr` reads the zone database and POSIX `TZ` strings, for the
-# `time` segment's local time (ADR 0016). Only that one file is included. darshini is a
-# binary, not a library, but that file is a contract it states in its own header:
-# it compiles against the stdlib alone, and `tz_init` and `tz_offset` keep their meaning.
-# It was made standalone for this at 1.8.2, rather than this repo growing a second zone
-# parser or a fork of it.
-#
-# `cyrius deps` also vendors darshini's own dep, `lib/darshana.cyr`, and locks it. There is
-# no switch for that. Nothing includes it, so it never reaches the binary.
-[deps.darshini]
-git = "https://github.com/MacCracken/darshini.git"
-# path = "../darshini"   # dev override; only CYRIUS_LOCAL=1 uses it
-tag = "1.8.3"
-modules = ["src/tz.cyr"]
 ---

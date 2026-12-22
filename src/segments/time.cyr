@@ -20,9 +20,10 @@
 # Empty / null `fmt` renders the segment empty. Time is read from
 # `CLOCK_REALTIME` via `clock_epoch_secs`, then shifted into the local
 # zone, chosen as `date` chooses it: `TZ`, else `/etc/localtime`, else
-# UTC. `utc = true` skips all of that. The zone code is darshini's
-# `src/tz.cyr`, pinned as a source dep rather than written twice. See
-# ADR 0016.
+# UTC. `utc = true` skips all of that. The zone code is the stdlib's
+# `lib/chrono_tz.cyr` (cyrius 6.7.23), which reads the zone as glibc does.
+# Until 1.7.2 it was darshini's `src/tz.cyr`, pinned as a source dep. See
+# ADR 0019, which supersedes ADR 0016.
 #
 # A zone only ever moves the digits. There is no `%Z`, so no name from a
 # zone file or a `TZ` string reaches the prompt, and `TZ` can name any
@@ -136,12 +137,15 @@ fn time_shift(t, off): i64 {
     return local;
 }
 
-# `fmt` at the current time, local unless `utc` is 1.
+# `fmt` at the current time, local unless `utc` is 1. `tz_load` answers 0 for UTC, which
+# `tz_offset_at` takes, so a host with no zone data needs nothing here. Of the three words
+# it writes, only the offset is read: the abbreviation never reaches the prompt.
 fn time_render(fmt, utc): i64 {
     var t = clock_epoch_secs();
     if (utc == 0) {
-        tz_init();
-        t = time_shift(t, tz_offset(t));
+        var o[24];                                          # {offset, isdst, abbr}
+        tz_offset_at(tz_load(), t, &o);
+        t = time_shift(t, load64(&o));
     }
     return time_format(t, fmt);
 }

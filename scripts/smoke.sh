@@ -239,7 +239,7 @@ for _ in {1..20}; do
 done
 [[ "$asked" == "$toolchain" ]] || fail "no VERSION at all must still ask the toolchain: '$asked', not '$toolchain'"
 # The clock must agree with `date`, through the binary, for each way of naming a zone. Run
-# both twice so a minute ticking over between them is not a failure. ADR 0016.
+# both twice so a minute ticking over between them is not a failure. ADR 0019.
 printf '[[prompt]]\nsegments = ["time"]\ntrailer = ""\n[[segments.time]]\nfg = "default"\nformat = "%%Y-%%m-%%d %%H:%%M"\n' > probehome/.commandress
 clock() { (cd capped && HOME="$probes/probehome" PATH="/usr/bin:/bin" TZ="$1" "$bin"); }
 same_as_date() {

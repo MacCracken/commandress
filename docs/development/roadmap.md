@@ -29,14 +29,13 @@ everything below is either **additive** on a not-frozen surface, or routed throu
 
 ## 1.7.3 — Untrusted input: its parsers and the sanitizer
 
-Each item changes how untrusted input is read or shown: `package.json`, `TZ` and whatever a repo or the
-environment puts in front of the sanitizer. A bayan pin bump and a change to `_sanitize_bytes` are
-trigger points for the next audit, so an audit pass closes the slot.
+Each item changes how untrusted input is read or shown: `package.json`, and whatever a repo or the environment
+puts in front of the sanitizer. A bayan pin bump and a change to `_sanitize_bytes` are trigger points for the
+next audit, so an audit pass closes the slot.
 
 | Item | Source |
 |---|---|
 | **bayan 1.11.1 → 1.11.7.** The cyrius 6.7.24 snapshot bundles 1.11.7, whose pin is cyrius 6.7.23. From 1.11.5 the flat JSON parser refuses a document it cannot read to its closing `}`, where it answered the members before the defect, so `node_env` will show nothing for such a `package.json`. 1.11.5's double-free fix is in the tree parsers, which this repo does not vendor. | `cyrius.cyml`, the comment on `[deps.bayan]` |
-| **Drop darshini for the stdlib's `chrono_tz`.** cyrius 6.7.23 added it beside `chrono`, which ADR 0016 named as the zone code's long-term home, and the 6.7.24 pin already carries it. It reads the zone as `date` does, and as darshini's `tz.cyr` does: `TZ` unset is `/etc/localtime`, empty is UTC, a TZif path or name, a POSIX string, and anything else is UTC. It opens only a regular file, so a FIFO cannot hang it. A prototype on 2026-12-21 swapped the include and two calls in `time_render`, and passed the suite and every zone check in `smoke.sh`, the FIFO, junk and impossible-offset ones included. The binary grew 4,144 B. Left: `cyrius deps` and the lock, runs on macOS and agnos, a cold-start A/B, and an ADR that supersedes 0016. | [ADR 0016](../adr/0016-local-time-through-darshini.md), *Alternatives*; `cyrius.cyml`, the comment on `[deps.darshini]` |
 | **Invisible and bidi characters pass the sanitizer.** U+202A–202E and U+2066–2069 (bidi overrides and isolates), U+200B–200F, U+2028–2029, U+FEFF and the tag characters U+E0000–E007F are valid UTF-8 and reach the terminal. A bidi override can reorder what a bidi-aware terminal shows. | [2026-11-06 audit](../audit/2026-11-06-audit.md), *Known gaps* |
 
 ---

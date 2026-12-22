@@ -1,6 +1,6 @@
 # 0016 — The clock shows local time, through darshini's zone code
 
-**Status**: Accepted
+**Status**: Superseded by [0019](0019-local-time-through-the-stdlib.md)
 **Date**: 2026-11-06
 
 ## Context

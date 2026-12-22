@@ -8,8 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.7.2] - 2026-12-21
 
-A config saved with a UTF-8 BOM keeps its first table, and on agnos the working directory comes through the stdlib's
-`sys_getcwd`. The roadmap holds open work only, in release slots.
+A config saved with a UTF-8 BOM keeps its first table. The clock's zone code is the stdlib's `chrono_tz`, so the darshini
+pin is gone, and on agnos the working directory comes through the stdlib's `sys_getcwd`. The roadmap holds open work
+only, in release slots.
 
 ### Fixed
 
@@ -20,33 +21,52 @@ A config saved with a UTF-8 BOM keeps its first table, and on agnos the working 
 
 ### Changed
 
+- **`time` reads the zone through the stdlib's `chrono_tz`**, which cyrius 6.7.23 added and the 6.7.24 pin already
+  vendors, in place of darshini's `src/tz.cyr`. ADR 0016 had named the stdlib as that code's long-term home. Nothing a
+  user sees changes. All 1,795 zone files on the Linux host render as `date` and 1.7.1 render them, and so do 37 `TZ`
+  strings. The four of those that differ from `date` differed the same way under darshini: a rule with trailing text, a
+  rule with no end date, `EST5,` and `EST5EDT `. `utc = true`, the 26-hour offset bound and the absence of `%Z` are
+  unchanged. `$TZDIR` now names the directory a zone name is looked up in, as for `date`. Decision:
+  [ADR 0019](docs/adr/0019-local-time-through-the-stdlib.md), which supersedes ADR 0016.
 - **agnos: `cmdrs_getcwd` calls the stdlib's `sys_getcwd`**, which cyrius 6.7.22 added, in place of the raw
   `getcwd`#113. The wrapper asks the kernel's version once (#114) and never hands #113 to a kernel before 1.57.18,
   which still gets `$PWD`. Booted on agnos 1.58.2 under agnsh 2.2.0 with `scripts/agnos-boot-check.py`: 30 of 30
   checks, the two controls that must fail included. agnos had not been booted since 1.6.0.
 
+### Removed
+
+- **`[deps.darshini]`**, and the `lib/darshini_tz.cyr` and `lib/darshana.cyr` it vendored. Nothing included darshana.
+  `chrono_tz` joins `[deps].stdlib`. `lib/` and `cyrius.lock` were regenerated from the pins, as `scripts/lock-check.sh`
+  does, and the diff is those two files and their four lock lines. bayan's and cmdit's commit pins re-verified unchanged.
+
 ### Performance
 
-On the x86_64 Linux host. No measurable cost:
+On the x86_64 Linux host:
 
 | | 1.7.1 | 1.7.2 |
 |---|---|---|
-| Cold start, no config | 816 µs, 842 µs | 799 µs, 819 µs |
-| Cold start, the `commandress` theme | 1,100 µs, 1,105 µs | 1,089 µs, 1,087 µs |
-| `render_prompt`, lowest min | 10.93 µs | 11.10 µs |
-| Binary, x86_64 Linux | 159,592 B | 159,592 B |
+| Cold start, a `time`-only config | 559 µs, 561 µs | 540 µs, 546 µs |
+| Cold start, the `commandress` theme | 702 µs, 711 µs | 692 µs, 700 µs |
+| Cold start, no config | 531 µs, 525 µs | 515 µs, 514 µs |
+| `time_render` (local) | 16.42 µs | 13.96 µs |
+| `render_prompt`, lowest min | 9.44 µs | 9.52 µs |
+| Binary, x86_64 Linux | 159,592 B | 163,736 B (+4,144 B) |
+| Binary, `--agnos` | 155,312 B | 159,440 B (+4,128 B) |
 
 Cold starts are medians of 1,500 interleaved runs, in two passes with the order swapped. A perl harness forked each run,
-and its own fork is in the figure, so compare these only with each other: `smoke.sh`'s best of 21 is 405 to 408 µs at
-1.7.2. `render_prompt` is the lowest min of 9 alternating bench runs each, at equal path depth, and its code did not
-change. This host's bench was bimodal that day, at about 12 and 18.5 µs, and both releases showed both modes. The run
-recorded in `history.csv`, from the repo's own path, is 9.43 µs. 1.7.1's own entry was measured on a Mac.
+and its own fork is in the figure, so compare these only with each other. `smoke.sh`'s best of 21 is 406 to 414 µs at
+1.7.2. The bench rows are from 3 alternating runs each at equal path depth: `time_render` by its average, and
+`render_prompt`, whose code did not change, by its lowest min. Earlier that day this host's bench was bimodal, at about
+12 and 18.5 µs, and both releases showed both modes. The run recorded in `history.csv`, from the repo's own path, is
+9.03 µs. 1.7.1's own entry was measured on a Mac.
 
 ### Tests
 
 - 1,063 assertions across 304 tests, from 1,058 across 303.
 - `test_config_leading_bom_is_skipped`: a BOM in front of `[[prompt]]`, a BOM alone, and two bytes of one. Its first
   two assertions fail on 1.7.1. `scripts/smoke.sh` checks the same on the shipped binary, and fails without the fix.
+- The zone swap was checked through the shipped binary against `date` and against 1.7.1, for every zone file on the
+  host and 37 strings, beyond the 12 zones and edge cases `smoke.sh` already runs. That comparison is not in CI.
 
 ### Documentation
 
@@ -54,7 +74,8 @@ recorded in `history.csv`, from the repo's own path, is 9.43 µs. 1.7.1's own en
   a stale pin exits 1. The rest is in slots: 1.7.3 for untrusted input, 1.7.4 for SC-08, 1.8.0 for additive config and
   1.x.x for gates outside this repo. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`: the
   bayan move, invisible and bidi characters, SC-08, `budget_ms` on `cyrius_env`, a config under `$XDG_CONFIG_HOME`,
-  and `vcs` ahead/behind counts. Dropping darshini for the stdlib's `chrono_tz` is a seventh, prototyped and passing.
+  and `vcs` ahead/behind counts.
+- ADR 0019, for the zone code. ADR 0016 is superseded by it.
 - The 2026-11-06 audit is annotated where it went out of date: CI has run on real runners, `--aarch64` builds, agnos
   renders the cwd, and `cache_put` uses the stdlib's names. Architecture 003 and ADR 0017 are annotated for
   `--locked` and `sys_getcwd`.

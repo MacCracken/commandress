@@ -5,7 +5,7 @@
 
 ## Version
 
-**1.7.2** — 2026-12-21. **A config saved with a UTF-8 BOM keeps its first table**, where it lost it with no warning. On agnos `cmdrs_getcwd` calls the stdlib's `sys_getcwd`, booted on agnos 1.58.2: 30 of 30. The roadmap holds open work only, in release slots.
+**1.7.2** — 2026-12-21. **A config saved with a UTF-8 BOM keeps its first table**, where it lost it with no warning. The clock's zone code is the stdlib's `chrono_tz`, and the darshini pin is gone ([ADR 0019](../adr/0019-local-time-through-the-stdlib.md)): all 1,795 zone files here render as `date` and 1.7.1 do. On agnos `cmdrs_getcwd` calls the stdlib's `sys_getcwd`, booted on agnos 1.58.2: 30 of 30. The roadmap holds open work only, in release slots.
 
 **1.7.1** — 2026-12-21. Prior: **`[[prompt]] leader`**: text painted before the first left segment, so `"\n"` puts a blank line above the prompt. Additive and empty by default, so nothing changes without it. No measurable cost.
 
@@ -69,7 +69,7 @@ Structured shell prompt renderer for [agnoshi](https://github.com/MacCracken/agn
 | `src/segments/cwd.cyr` | **M1 + M5 (0.6.0)** — `cmdrs_getcwd` (`getcwd(2)`, or on agnos since 1.6.0 `getcwd`#113, else `$PWD`) + optional `$HOME` → `~` shortening (strict-prefix only) + optional `max_length` truncation at `/` boundaries (`_truncate_cwd` helper: walks left→right for earliest `/` whose suffix fits `max_length - 3`; pathological `< 4` emits a row of `.` dots; no-qualifying-`/` falls back to `...` + raw tail) |
 | `src/segments/exit.cyr` | M1 — empty on 0, `[N]` otherwise; `hide_zero = false` paints `[0]` too |
 | `src/segments/vcs.cyr` | **M2 (0.3.0) + watchdog (0.4.0) + pathlookup lift (0.5.0) + cache (0.7.0)** — getcwd → `cache_get("vcs", cwd, 1)` short-circuit. On miss: shells out to `sit status` via `shellout_capture` (5 ms budget), parses `On branch <name>` + dirty/clean substring, caches the result (including `""` for no-output cases so the next redraw also skips the fork). 1 s TTL means rapid redraws within a single keystroke burst share one fork+exec. `[[segments.vcs]] budget_ms` overrides the 5 ms budget, whole ms from 1 to 1000 (1.2.2) |
-| `src/segments/time.cyr` | **M3 (0.4.0) + local time (1.5.1)** — strftime-subset formatter (`%H %M %S %Y %y %m %d %%`; unsupported specs pass through literally). Shows local time through darshini's `tz_init` and `tz_offset`, or UTC with `utc = true`. `time_shift` reads an offset past 26 hours, or a result before 1970, as UTC (ADR 0016) |
+| `src/segments/time.cyr` | **M3 (0.4.0) + local time (1.5.1)** — strftime-subset formatter (`%H %M %S %Y %y %m %d %%`; unsupported specs pass through literally). Shows local time through the stdlib's `chrono_tz` since 1.7.2 (darshini's `tz.cyr` before it), or UTC with `utc = true`. `time_shift` reads an offset past 26 hours, or a result before 1970, as UTC (ADR 0019) |
 | `src/segments/hostname.cyr` | **M3 (0.4.0) + `sys_uname` (1.7.0)** — the nodename, from `uname(2)`. On macOS it reads `kern.hostname` itself, because `sys_uname` stops at 64 characters there |
 | `src/segments/user.cyr` | **M3 (0.4.0)** — `getuid()` + `lib/pwd.cyr` direct /etc/passwd reader (musl-style; no glibc NSS). Falls back to `$USER`, then empty, and `$USER` is the usual source on macOS. No config knobs |
 | `src/segments/cyrius_env.cyr` | **M4 (0.5.0)** — Cyrius project segment. Walks ancestors for `cyrius.cyml`, reads `<root>/VERSION`, falls back to `cyrius --version` shellout (5 ms budget) only when there is no `VERSION` file. Emits raw version string. Per [ADR 0005](../adr/0005-language-env-probe-pattern.md) |
@@ -80,7 +80,7 @@ Structured shell prompt renderer for [agnoshi](https://github.com/MacCracken/agn
 ## Binary
 
 - `cmdrs` (output in `build/cmdrs` after `cyrius build`)
-- 1.7.2: **159,592 B** on Cyrius 6.7.24, x86_64, the same as 1.7.1 there. `--agnos`: **155,312 B**, booted.
+- 1.7.2: **163,736 B** on Cyrius 6.7.24, x86_64, up from 159,592 B at 1.7.1 by **+4,144 B (+2.6 %)**: the stdlib's `chrono_tz` in place of darshini's zone code. `--agnos`: **159,440 B**, booted.
 - Prior: 1.7.1 on arm64 macOS: **526,192 B**, the same as 1.7.0. x86_64 and `--agnos` were not measured.
 - Prior: 1.7.0 on arm64 macOS: **526,192 B** on Cyrius 6.7.24. 284,988 B of that is unreachable code, which the compiler blanks but does not yet remove on arm64 macOS. The x86_64 and `--agnos` sizes at 1.7.0 have not been measured.
 - 1.6.0: **221,104 B** on Cyrius 6.7.18, x86_64, up from 221,096 B at 1.5.3 by **+8 B** (text +112 B): the `_fd_is_regular` split. The rest of 1.6.0 is agnos-only: adding an unreachable function leaves this binary byte-identical.
@@ -107,27 +107,27 @@ Captured 2026-12-21 at 1.7.2 on the dev host (Linux 7.3.9-arch1-1, x86_64), from
 
 | Operation | Avg | Min | Max |
 |---|---|---|---|
-| **`cli_parse` (cmdit `--side`)** | **848 ns** | **743 ns** | **1.142 µs** |
-| `cwd_render` | 694 ns | 671 ns | 742 ns |
-| `exit_render(nonzero)` | 25 ns | 25 ns | 25 ns |
-| `config_default` | 1.071 µs | 1.010 µs | 1.504 µs |
-| **`config_load` (largest theme)** | **41.221 µs** | **39.891 µs** | **48.823 µs** |
-| `vcs_parse_render` (pure parser) | 107 ns | 103 ns | 136 ns |
-| **`vcs_render` (cached, 1s TTL)** | **63.480 µs** | **6.190 µs** | **1.140 ms** |
-| `cyrius_env_parse_version` (pure parser) | 47 ns | 44 ns | 82 ns |
-| `cyrius_env_render` (file path, no shellout) | 7.092 µs | 6.624 µs | 9.529 µs |
-| `python_env_basename` (pure parser) | 56 ns | 52 ns | 123 ns |
-| `python_env_render` (empty walk) | 8.062 µs | 7.993 µs | 8.164 µs |
-| `node_env_render` (empty walk) | 8.571 µs | 8.471 µs | 8.872 µs |
-| `node_env_parse_package` (pure parser) | 5.230 µs | 5.130 µs | 5.520 µs |
-| `time_render` (local, zone read each call) | 16.701 µs | 16.210 µs | 17.828 µs |
-| `time_render` (`utc = true`) | 468 ns | 468 ns | 468 ns |
+| **`cli_parse` (cmdit `--side`)** | **828 ns** | **756 ns** | **1.026 µs** |
+| `cwd_render` | 669 ns | 654 ns | 725 ns |
+| `exit_render(nonzero)` | 25 ns | 24 ns | 31 ns |
+| `config_default` | 1.041 µs | 993 ns | 1.155 µs |
+| **`config_load` (largest theme)** | **39.312 µs** | **38.916 µs** | **40.301 µs** |
+| `vcs_parse_render` (pure parser) | 101 ns | 100 ns | 107 ns |
+| **`vcs_render` (cached, 1s TTL)** | **64.959 µs** | **6.112 µs** | **1.150 ms** |
+| `cyrius_env_parse_version` (pure parser) | 44 ns | 42 ns | 55 ns |
+| `cyrius_env_render` (file path, no shellout) | 6.516 µs | 6.382 µs | 6.656 µs |
+| `python_env_basename` (pure parser) | 61 ns | 59 ns | 67 ns |
+| `python_env_render` (empty walk) | 8.154 µs | 8.077 µs | 8.212 µs |
+| `node_env_render` (empty walk) | 8.375 µs | 8.291 µs | 8.685 µs |
+| `node_env_parse_package` (pure parser) | 5.067 µs | 4.975 µs | 5.390 µs |
+| `time_render` (local, zone read each call) | 13.955 µs | 13.603 µs | 15.145 µs |
+| `time_render` (`utc = true`) | 463 ns | 463 ns | 463 ns |
 | `pin_word` | 233 ns | 233 ns | 233 ns |
-| `cap_output` (8 KB to 128) | 1.077 µs | 1.077 µs | 1.077 µs |
-| `probe_run` (cached) | 4.284 µs | 4.157 µs | 5.056 µs |
-| `rustup_env_render` (empty walk) | 8.431 µs | 8.256 µs | 8.991 µs |
-| `rustup_env_parse_toml` (pure parser) | 1.237 µs | 1.237 µs | 1.237 µs |
-| `render_prompt (default cwd+vcs+exit)` | 9.433 µs | 9.256 µs | 10.664 µs |
+| `cap_output` (8 KB to 128) | 1.031 µs | 1.031 µs | 1.031 µs |
+| `probe_run` (cached) | 4.180 µs | 4.101 µs | 4.722 µs |
+| `rustup_env_render` (empty walk) | 8.140 µs | 8.057 µs | 8.221 µs |
+| `rustup_env_parse_toml` (pure parser) | 1.217 µs | 1.145 µs | 1.472 µs |
+| `render_prompt (default cwd+vcs+exit)` | 9.029 µs | 8.972 µs | 9.152 µs |
 
 **Real cold start** on this host, THP `always`: **275 µs** with no config and **492 µs** with the largest theme at 1.6.0, medians of 4,000 runs (289, 502 and 323 µs with `time` reading a zone at 1.5.1, by best-of runs), against the 5 ms budget, which `scripts/smoke.sh` enforces. Budget: 5 ms cold start total ([`architecture/001-prompt-render-budget.md`](../architecture/001-prompt-render-budget.md)). **M6 headline**: `vcs_render` **4.6 ms → ~9 µs avg** with the 1 s TTL cache (on harnesses that resolve it, the `max` is the one cold call that warms the entry; the remaining reads in the bench are the average). `render_prompt (default cwd+vcs+exit)` is **11.092 µs** at 1.2.2, with repeat runs from 11.07 to 12.04 µs — even with vcs in the default set, the cold-start budget is **0.2 % consumed**, and the 1.1.4 stdlib refresh moved it by ~0.3 µs (10.553 µs → 10.851 µs), i.e. noise. **1.1.5 note**: `cli_parse` is the cmdit adoption's measured cost — the hand-rolled walk it replaced benched **56 ns**, so this is a ~212× regression in isolation, ~98 % of it `cmdit_new` zeroing a 64-entry flag table for one flag. It sits **outside `render_prompt`** (which takes `side` as a parameter), so the gate below is unaffected, and against the ~940 µs the binary really spends per invocation an interleaved A/B of the 1.1.4 and 1.1.5 binaries measured **−15 / +1 / +11 µs** — below the noise floor. Accepted knowingly; see [ADR 0008](../adr/0008-cli-parsing-via-cmdit.md). **Resolved at 1.2.0**: cmdit 1.3.0 zeroes that table a word at a time, taking `cli_parse` from 11.20 µs to 0.99 µs. The bench-gate CI step is wired to fail above 5 ms; comfortable headroom. Per-release numbers append to [`benchmarks/history.csv`](../benchmarks/history.csv) for trend visibility — note that `bench-history.sh` silently recorded nothing between 0.9.0 and 1.1.4 (decimal-average rows failed its skip-filter; fixed in 1.1.4), so the CSV has no rows for the releases in that span.
 
@@ -141,15 +141,14 @@ Captured 2026-12-21 at 1.7.2 on the dev host (Linux 7.3.9-arch1-1, x86_64), from
 - `scripts/smoke.sh` — runs the shipped binary on hostile input and takes a real cold start (1.2.3). Checks D-05 and D-06 since 1.5.3, `hostname` and `ulimit -f 0` since 1.7.0, `leader` since 1.7.1, and a config with a BOM since 1.7.2. Asks the real `cyrius`, so it needs it on PATH. Runs on Linux and macOS.
 - `scripts/adapter-check.sh` — proves both adapters on real zsh and bash, 111 checks (1.2.3), and that a `leader` newline survives both (1.7.1). On bash before 4.4, which macOS ships, it reads the prompt an interactive shell paints.
 - `scripts/lock-check.sh` — regenerates `lib/` and the lock from the pins in a throwaway worktree of HEAD (1.2.3).
-- `scripts/agnos-boot-check.py` — boots `cmdrs --agnos` on the agnos kernel in QEMU under agnsh, types `cd` and `cmdrs`, and reads the prompt off the serial console: 30 checks over ext2 fixtures for every pin reader, a build for each source of the directory (`getcwd`#113, `$PWD`), and two broken builds of this tree as controls that must fail (1.6.0, ADR 0017). Local only: it needs a built agnos, gnoboot and an agnos-target agnsh. Passed on kernel 1.57.19 under agnsh 2.2.0.
+- `scripts/agnos-boot-check.py` — boots `cmdrs --agnos` on the agnos kernel in QEMU under agnsh, types `cd` and `cmdrs`, and reads the prompt off the serial console: 30 checks over ext2 fixtures for every pin reader, a build for each source of the directory (`getcwd`#113, `$PWD`), and two broken builds of this tree as controls that must fail (1.6.0, ADR 0017). Local only: it needs a built agnos, gnoboot and an agnos-target agnsh. Passed on kernel 1.57.19 under agnsh 2.2.0, and at 1.7.2 on kernel 1.58.2. It does not exercise the clock.
 
 ## Dependencies
 
 Direct (declared in `cyrius.cyml`):
 
-- stdlib — `string`, `fmt`, `alloc`, `io`, `vec`, `str`, `syscalls`, `assert`, `args`, `bench`, `chrono`, `fnptr`, `process`, `pwd`, `tagged`, `result`, `hashseed`, `atomic`, `math`, `slice`, `sys`. `args` + `bench` were declared at 1.1.5, the next five at 1.1.7, `result` at 1.1.9 and `hashseed` at 1.2.1 (`sys` came at 1.7.0, for `sys_uname`): all were already compiled in via includes, and an undeclared module is one `cyrius deps` never refreshes.
+- stdlib — `string`, `fmt`, `alloc`, `io`, `vec`, `str`, `syscalls`, `assert`, `args`, `bench`, `chrono`, `fnptr`, `process`, `pwd`, `tagged`, `result`, `hashseed`, `atomic`, `math`, `slice`, `sys`, `chrono_tz`. `args` + `bench` were declared at 1.1.5, the next five at 1.1.7, `result` at 1.1.9 and `hashseed` at 1.2.1 (`sys` came at 1.7.0, for `sys_uname`, and `chrono_tz` at 1.7.2, for local time, [ADR 0019](../adr/0019-local-time-through-the-stdlib.md)): all were already compiled in via includes, and an undeclared module is one `cyrius deps` never refreshes.
 - **cmdit** `1.5.1` — first-party AGNOS CLI / argument-parsing distlib, `[deps.cmdit] modules = ["dist/cmdit.cyr"]`, pinned by git tag (`path = "../cmdit"` stays commented out; since cyrius 6.7.6 only `CYRIUS_LOCAL=1` uses it). commandress's **first non-stdlib dependency**, adopted at 1.1.5 per [ADR 0008](../adr/0008-cli-parsing-via-cmdit.md). Compiled in; the binary stays static, and no runtime dependency is added.
-- **darshini** `1.8.3` — first-party AGNOS file lister. Only its `src/tz.cyr` is included, `[deps.darshini] modules = ["src/tz.cyr"]`, pinned by git tag, for local time (ADR 0016). That file's header states it as a contract. `cyrius deps` also vendors darshini's own dep, `lib/darshana.cyr`, which nothing includes.
 - **bayan** `1.11.1` — first-party AGNOS data-format library, `[deps.bayan] modules = ["dist/bayan-toml.cyr", "dist/bayan-cyml.cyr", "dist/bayan-json.cyr"]`, pinned by git tag per [ADR 0009](../adr/0009-config-parsing-via-bayan.md). The sublibs, not the bundle in the snapshot. Its own pin is 6.7.16. The 6.7.24 snapshot bundles 1.11.7, so it is no longer the newest: 1.7.0 moved only the toolchain.
 
 Not a dep: **`sit`** is a tool on `PATH`, so nothing pins it. 1.13.1 or later is asked for, because it refuses a `.sit`, `.git` or HEAD link out of the repository. Checked on 1.13.2, where `sit status` takes 1.12 ms against the 5 ms `vcs` budget.

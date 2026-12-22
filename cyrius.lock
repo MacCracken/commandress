@@ -1,7 +1,5 @@
 commit	965298dfaa16587ac1835e1ced8482184bd864a6	bayan	https://github.com/MacCracken/bayan.git	1.11.1
 commit	efffc544d4b3f740194feb2d33563eb0029f6fbd	cmdit	https://github.com/MacCracken/cmdit.git	1.5.1
-commit	7a07d580d47d5b1530c4a69c3eaf56ac19646355	darshana	https://github.com/MacCracken/darshana.git	1.6.0
-commit	11a09cde25ebbef5c40a9a0526000f73fd70a775	darshini	https://github.com/MacCracken/darshini.git	1.8.3
 fa27785c5bd852b58a8194d8270d66595668fb48ef31ed9e5bdca903f6e3e474  lib/alloc.cyr
 f952980af337ed029e5845c133be16e808c8f9c1bdd30314eda097ddc6044649  lib/alloc_agnos.cyr
 4e0c65176fa134a0dcb2d0b84f9047a57f77ec8dd93add6580690550708690c6  lib/alloc_cx.cyr
@@ -34,8 +32,6 @@ a47ac3f57dbb406f1f66b3dc40a90b96b759e3864fc5f4a0b08652f03985d93b  lib/chrono_tz.
 900a8c421c03b757710d15d05a587f99bb328629b118fefe074423756067a4f4  lib/cmdit.cyr
 60f616c687f93b0430f91efdc59c5dc5af56f76de4d0ebddda9bf40690983894  lib/cpuid.cyr
 096eabc580c807f3e378fbe56058780a28cdf95b9c70b44672bca0a71cf969f6  lib/ct.cyr
-24ce2e947937c69d3d0eb38bd7d3c624ce020894ad313d90c5694f7aa62ce2c1  lib/darshana.cyr
-9f569f8ae14b4ae812467065f45afbe37c5ee41d61321cc99be7110865d3adf8  lib/darshini_tz.cyr
 98d1536d5bb355549b7e7be257fb6a5620525f93b447a5a5759b04a0aa053191  lib/dxgi.cyr
 e61b76c76eb5e4809be34edfb16ebd34126b7beaad312c3c3250e8689da2222c  lib/dynlib.cyr
 5c77eaec222425bf9269d97dd8ad6e0789e8b103ce71ecf8fc67bcfaed0930d3  lib/fdlopen.cyr

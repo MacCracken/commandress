@@ -28,7 +28,7 @@ include "lib/process.cyr"
 include "lib/assert.cyr"
 include "lib/args.cyr"
 include "lib/cmdit.cyr"
-include "lib/darshini_tz.cyr"
+include "lib/chrono_tz.cyr"
 
 # The same order as src/main.cyr. render.cyr brings in context, config and the segments.
 include "src/pathlookup.cyr"

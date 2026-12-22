@@ -62,7 +62,7 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `README.md` | 2026-12-21 | ✅ Fresh | Status line, layout tree, roadmap pointers. `cwd`'s source names `$PWD` on agnos at 1.6.0. Platforms at 1.7.0. |
+| `README.md` | 2026-12-21 | ✅ Fresh | Status line, layout tree, roadmap pointers. `cwd`'s source names `$PWD` on agnos at 1.6.0. Platforms at 1.7.0. Deps at 1.7.2: the stdlib's `chrono_tz`, and two source deps. |
 | `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.2. |
 | `CLAUDE.md` | 2026-08-26 | 🔵 Evergreen | Process + rules. |
 | `adapters/README.md` | 2026-11-06 | ✅ Fresh | Security section rewritten around the reference rule (ADR 0011). |
@@ -72,13 +72,13 @@ scripts whose header comments carry rationale.
 | File | Last touched | Status | Notes |
 |---|---|---|---|
 | `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.7.2. Gained *Hosts* at 1.7.0. The bench table is the 1.7.2 Linux run. |
-| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Seven items it had not carried came from the audit, the ADRs, `cyrius.cyml` and a prototype. Every gate was re-checked on 2026-12-21. |
+| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`. A seventh, the darshini swap, shipped in 1.7.2 itself. Every gate was re-checked on 2026-12-21. |
 
 ### `docs/adr/` — 18 records
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `README.md` | 2026-12-20 | ✅ Fresh | Index; 18 entries. |
+| `README.md` | 2026-12-21 | ✅ Fresh | Index; 19 entries. 0016 marked superseded at 1.7.2. |
 | `0001-separate-repo-from-agnoshi.md` | 2026-05-15 | 🔵 Evergreen | Accepted; stands. |
 | `0002-segment-rendering-model.md` | 2026-05-17 | 🟢 Current | Accepted. Still describes the shipped model. |
 | `0003-config-format.md` | 2026-05-17 | 🟢 Current | Accepted. |
@@ -94,9 +94,10 @@ scripts whose header comments carry rationale.
 | `0013-package-json-via-flat-bayan-json.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.4.0, with the measurements for all three candidates. |
 | `0014-version-probes-never-see-the-repo.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.4.1. Why the roadmap's plan could not be built as written. |
 | `0015-pins-keep-their-name-and-shape.md` | 2026-11-10 | ✅ Fresh | Accepted at 1.5.0. Why the audit's shape rule could not close T-05 alone. Annotated at 1.5.2, and at 1.6.0, where ADR 0017 supersedes its agnos bullet. |
-| `0016-local-time-through-darshini.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.5.1. Why the clock is local by default, and why the zone code is pinned, not written here. |
+| `0016-local-time-through-darshini.md` | 2026-12-21 | 📦 Archived | Accepted at 1.5.1, superseded by 0019 at 1.7.2. Why the clock is local by default, and why the zone code was pinned, not written here. |
 | `0017-agnos-working-directory.md` | 2026-12-21 | ✅ Fresh | Accepted at 1.6.0. Why agnos asks the kernel's `getcwd`#113 and falls back to agnsh's `$PWD`, and how the name rule holds there with no `/proc`. Annotated at 1.7.2 for `sys_getcwd`. |
 | `0018-macos-is-a-host-target.md` | 2026-12-20 | ✅ Fresh | Accepted at 1.7.0. Why macOS is supported, why the watchdog is poll everywhere, and what stays guarded. |
+| `0019-local-time-through-the-stdlib.md` | 2026-12-21 | ✅ Fresh | Accepted at 1.7.2. Why the zone code is the stdlib's `chrono_tz`, and what was checked against `date` and darshini. Restates 0016's rules. |
 | `template.md` | 2026-05-15 | 🔵 Evergreen | Refresh only if the ADR shape changes. |
 
 ### `docs/architecture/` — 3 notes
