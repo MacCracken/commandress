@@ -1,16 +1,115 @@
-# commandress fuzz harness
+# commandress fuzz harness: the output filter.
+#
+# `_sanitize_bytes` is the one filter between repo-controlled bytes and the terminal
+# (src/color.cyr). This feeds it seeded random strings, NULs included, biased toward the
+# bytes that matter: C0, DEL, C1, lead and continuation bytes, and the pieces of the
+# hidden set (1.7.3). Every output must hold both rules the filter owes and survive a
+# second pass unchanged. The oracle below is written apart from the filter, so a bug in
+# one is not repeated in the other.
+#
+# Run with `cyrius fuzz`, and `cyrius fuzz --poison` for the allocator's red zones.
+# Exit 0 only when every case held. The seed is fixed, so a failure repeats.
 
-fn fuzz_main(data, len) {
-    if (len == 0) { return 0; }
+include "lib/syscalls.cyr"
+include "lib/alloc.cyr"
+include "lib/string.cyr"
+include "lib/fmt.cyr"
+include "lib/io.cyr"
+include "lib/vec.cyr"
+include "lib/str.cyr"
+include "src/color.cyr"
+
+var _fz_state = 0;
+
+fn _fz_next(): i64 {
+    var x = _fz_state;
+    x = x ^ (x << 13);
+    x = x ^ (x >> 7);
+    x = x ^ (x << 17);
+    _fz_state = x;
+    if (x < 0) { return 0 - (x + 1); }
+    return x;
+}
+
+# 1 if the oracle hides `cp`: Bidi_Control, the invisible set, the separators, the tags.
+fn _fz_hidden(cp): i64 {
+    if (cp == 1564) { return 1; }
+    if (cp == 8203) { return 1; }
+    if (cp == 8206) { return 1; }
+    if (cp == 8207) { return 1; }
+    if (cp >= 8232) { if (cp <= 8238) { return 1; } }
+    if (cp >= 8288) { if (cp <= 8303) { return 1; } }
+    if (cp == 65279) { return 1; }
+    if (cp >= 917504) { if (cp <= 917631) { return 1; } }
     return 0;
+}
+
+# 1 when `s` (length `n`) holds both rules: no C0, no DEL, a byte in 0x80..0x9F only
+# inside a well-formed sequence for U+00A0 or above, and no hidden code point.
+fn _fz_ok(s, n): i64 {
+    var i = 0;
+    while (i < n) {
+        var c = load8(s + i);
+        if (c < 32) { return 0; }
+        if (c == 127) { return 0; }
+        if (c < 128) { i = i + 1; }
+        else {
+            if (c <= 159) { return 0; }
+            var seq = _utf8_seq_len(s + i, n - i);
+            if (seq == 0) { i = i + 1; }
+            else {
+                var cp = 0;
+                if (seq == 2) { cp = (c % 32) * 64 + load8(s + i + 1) % 64; }
+                if (seq == 3) { cp = (c % 16) * 4096 + (load8(s + i + 1) % 64) * 64 + load8(s + i + 2) % 64; }
+                if (seq == 4) { cp = (c % 8) * 262144 + (load8(s + i + 1) % 64) * 4096 + (load8(s + i + 2) % 64) * 64 + load8(s + i + 3) % 64; }
+                if (cp < 160) { return 0; }
+                if (_fz_hidden(cp) == 1) { return 0; }
+                i = i + seq;
+            }
+        }
+    }
+    return 1;
+}
+
+fn fuzz_main(iters): i64 {
+    var alpha = "\x01\x1b\x7f\x80\x81\x9b\x9c\x9f\xa0\xa8\xae\xbb\xbf\xc2\xd8\xe2\xef\xf3\xf4\x41";
+    var na = strlen(alpha);
+    var src = alloc(64);
+    var dst = alloc(64);
+    var again = alloc(64);
+    var bad = 0;
+    var n = 0;
+    while (n < iters) {
+        var len = _fz_next() % 48;
+        var i = 0;
+        while (i < len) {
+            var r = _fz_next();
+            if (r % 2 == 0) { store8(src + i, load8(alpha + (r / 2) % na)); }
+            else { store8(src + i, (r / 2) % 256); }
+            i = i + 1;
+        }
+        var out = _sanitize_bytes(src, len, dst);
+        if (_fz_ok(dst, out) != 1) { bad = bad + 1; }
+        var out2 = _sanitize_bytes(dst, out, again);
+        if (out2 != out) { bad = bad + 1; }
+        else { if (memeq(dst, again, out) != 1) { bad = bad + 1; } }
+        n = n + 1;
+    }
+    return bad;
 }
 
 fn main() {
     alloc_init();
-    fuzz_main("test", 4);
-    println("fuzz: ok");
+    _fz_state = 88172645463325252;
+    var iters = 500000;
+    var bad = fuzz_main(iters);
+    if (bad != 0) {
+        println("fuzz: the filter broke its rules");
+        return 1;
+    }
+    println("fuzz: ok, 500,000 strings");
     return 0;
 }
 
 var r = main();
-syscall(60, r);
+sys_exit(r);

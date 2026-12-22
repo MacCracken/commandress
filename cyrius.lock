@@ -1,4 +1,4 @@
-commit	965298dfaa16587ac1835e1ced8482184bd864a6	bayan	https://github.com/MacCracken/bayan.git	1.11.1
+commit	bad65538b14f74db4cf2cd1df3b9991e2f01ec06	bayan	https://github.com/MacCracken/bayan.git	1.11.7
 commit	efffc544d4b3f740194feb2d33563eb0029f6fbd	cmdit	https://github.com/MacCracken/cmdit.git	1.5.1
 fa27785c5bd852b58a8194d8270d66595668fb48ef31ed9e5bdca903f6e3e474  lib/alloc.cyr
 f952980af337ed029e5845c133be16e808c8f9c1bdd30314eda097ddc6044649  lib/alloc_agnos.cyr
@@ -17,10 +17,10 @@ b8587aca338c0647682073a5db5f51386cc04a300cd63b8d9c6642c7c7e46eb1  lib/async_maco
 a595ce019c0003a95c271574ec3332d6992ed838b86115eb159777e952627723  lib/async_win.cyr
 41b08d4cf09e3622ce57e9d4b89c884d92c7845edf79b7d58053cc3bfb02013c  lib/atomic.cyr
 52cbdba5cd4a02c8231a18594392f7034d57454682158a61a4733bcdb0d2dcc3  lib/audit_walk.cyr
-7a9b31c442bb93ec49c9ac2d5ee6a319fc18375d2497536e6795e54fb938bf7c  lib/bayan-cyml.cyr
-56cf973c60e56276a35464e9de2d1fd9def3bbe0335be99ecc5784f0f78c8e18  lib/bayan-json.cyr
+5e2b88a9c8fd731476b8adb5ec81447fccd0aaecab36e97e3b65b681cccde4a3  lib/bayan-cyml.cyr
+f7b76035725ea0f668878bfb58bfceffc66a1a61caff28c9ae647c12c4628448  lib/bayan-json.cyr
 8667afed0e845d51688e34ddc115757097f5b6fb975bb9324609f2ca05dd1b95  lib/bayan-pdf.cyr
-b6a14a2c8a250494f943dafe1d9d0ad55b3653daa12741c0fd6409b76f43fb82  lib/bayan-toml.cyr
+c2796dceec208fac6f9e87c0461adcbe586235c364c1c10205ef0e04a78fda49  lib/bayan-toml.cyr
 23370d016875106218809a89e8115ba5079137bcebe8ba07ffa54f33bbe90cf9  lib/bayan.cyr
 61c67b1412ccde920c02ecc3112c0dd27ce1b749201b2e7f6e0a03c23b1b7446  lib/bench.cyr
 d3106568aba674ffa99ad15542ba2accd648707e4c3172d4e5ca3bf8f49b765b  lib/bounds.cyr

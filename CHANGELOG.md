@@ -6,6 +6,103 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-21
+
+The prompt no longer paints characters that reorder or hide text, and bayan moves to 1.11.7, which reads a
+`package.json` whole or not at all. A scoped audit of both closes the roadmap's 1.7.3 slot:
+[2026-12-21](docs/audit/2026-12-21-audit.md).
+
+### Security
+
+- **The output filter drops code points that reorder or hide text** (audit T-01). A repo could put U+202E
+  RIGHT-TO-LEFT OVERRIDE, an isolate, U+200B or a tag character in a branch or directory name, and the prompt painted
+  it. A bidi-aware terminal reorders what follows an override, and the invisible ones make two names look alike. The
+  filter now drops, whole:
+  - Unicode's Bidi_Control set: U+061C, U+200E–U+200F, U+202A–U+202E and U+2066–U+2069;
+  - the invisible U+200B, U+2060–U+206F and U+FEFF;
+  - the separators U+2028–U+2029;
+  - the tag characters U+E0000–U+E007F.
+
+  That is 156 code points. ZWJ, ZWNJ and the variation selectors stay, because Persian and Indic text and emoji
+  sequences need them. From the 2026-11-06 audit's known gaps.
+- **A dropped byte cannot join a hidden character back together** (audit T-02). U+FEFF is `EF BB BF`, and each of those
+  bytes passes alone as Latin-1, so `EF 01 BB BF` would have lost its C0 and come out whole. The filter runs again on
+  its own output until it removes nothing, so the output holds every rule it checks. Clean input takes one pass. This
+  was found in the first draft of the fix above, and never shipped.
+
+### Changed
+
+- **bayan 1.11.1 → 1.11.7**, the bayan the cyrius 6.7.24 snapshot bundles, whose own pin is 6.7.23. Only the three
+  sublibs, their lock hashes and bayan's commit pin moved, and `[deps].stdlib` is unchanged. Every shipped theme and
+  example renders the same bytes, on both sides, and so do nine shapes of `rust-toolchain.toml`. ADR 0009 and 0013
+  are annotated.
+- **`node_env` shows nothing for a `package.json` bayan cannot read whole** (audit D-02). Through the shipped binary:
+
+  | `package.json` | 1.7.2 | 1.7.3 |
+  |---|---|---|
+  | a trailing comma, or a leading BOM | `>=18` | `>=18` |
+  | a comment after `engines` | `>=18` | nothing |
+  | a raw tab, or a byte that is not UTF-8, in a later string | `>=18` | nothing |
+  | cut off after `engines` | `>=18` | nothing |
+
+  npm's own `JSON.parse` refuses a comment and a raw control byte too.
+- **A `package.json` over 16 KB is not parsed, and shows nothing** (audit D-01). Until now the members before the
+  16 KB cut counted, which ADR 0013 promised. bayan 1.11.5 and later refuse a cut document whole, so the cap is now
+  explicit, as the config's is: one byte past it, and the file is not read. 99.7 % of real files fit in 8 KB.
+
+### Performance
+
+On the x86_64 Linux host. No measurable cost:
+
+| | 1.7.2 | 1.7.3 |
+|---|---|---|
+| Cold start, no config | 520 µs, 583 µs | 508 µs, 570 µs |
+| Cold start, the `commandress` theme | 681 µs, 685 µs | 670 µs, 671 µs |
+| Cold start, `node_env` in a `package.json` directory | 576 µs, 573 µs | 567 µs, 559 µs |
+| `render_prompt`, lowest min | 9.338 µs | 9.344 µs |
+| `config_load` (largest theme), lowest min | 37.189 µs | 37.896 µs |
+| `node_env_parse_package`, lowest min | 4.849 µs | 5.816 µs |
+| `sanitize_segment_output` (128 B of text) | 404 ns | 438 ns |
+| Binary, x86_64 Linux | 163,736 B | 172,032 B (+8,296 B) |
+| Binary, `--agnos` | 159,440 B | 163,640 B (+4,200 B) |
+
+Cold starts are medians of 1,500 interleaved runs, in two passes with the order swapped, from a perl harness whose own
+fork is in the figure: compare them only with each other. The bench rows are the lowest min of 3 alternating runs each
+at equal path depth, and 5 for the filter. `config_load` is bayan's flat TOML, 2 to 4 % slower by bayan's own figures.
+`node_env_parse_package` is the stricter JSON parse, about 1 µs, paid only in a directory with a `package.json`. The
+filter's first draft took 517 ns. It now decodes only sequences whose lead byte can start a hidden code point (audit
+O-01). The binary's growth is bayan's sublibs (+4,200 B) and the filter (+4,096 B).
+
+### Tests
+
+- 1,086 assertions across 309 tests, from 1,063 across 304.
+- Every code point from U+00A0 to U+10FFFF goes through the filter, between two letters, and must come out whole or
+  not at all, as a list written apart from the filter says. Each range's edges are also checked by hand.
+- Every string of up to five bytes over the bytes the hidden set is made of (271,452) must hold both of the filter's
+  rules and survive a second pass. So must the join cases.
+- `tests/commandress.fcyr` was a stub that returned 0 (audit Q-01). It now drives the filter with 500,000 seeded
+  strings, NULs included, against its own oracle, plain and under `--poison`.
+- `scripts/smoke.sh` sends a bidi override and the U+FEFF join through `VIRTUAL_ENV` on the shipped binary, and fails
+  on 1.7.2.
+- `node_env`: a file of exactly 16 KB renders and one byte more does not. A document bayan cannot read whole renders
+  nothing, and a trailing comma is still read.
+- Three source mutants, the cap check as `>=`, the fixed point cut to one pass and the tag range removed, are each
+  caught. The one-pass mutant is caught by the suite and by the fuzzer.
+- The agnos boot check passes, 30 of 30, on agnos 1.58.2.
+
+### CI
+
+- Both jobs run `cyrius fuzz` and `cyrius fuzz --poison` after the suite. About a second.
+
+### Documentation
+
+- The [2026-12-21 audit](docs/audit/2026-12-21-audit.md): T-01, T-02, D-01, D-02, Q-01 and O-01, what was verified
+  clean, the one gap left on purpose and why, and what the cleanliness tools reported outside the scope.
+- The 2026-11-06 audit's known gap on invisible characters is annotated as fixed. So is ADR 0013's rule on a cut
+  `package.json`, and ADR 0009 for the new pin.
+- `roadmap.md`: the 1.7.3 slot is done, and 1.7.4 is next.
+- `src/config.cyr` and `tests/commandress.tcyr` are in `cyrius fmt`'s canonical form, whitespace only.
+
 ## [1.7.2] - 2026-12-21
 
 A config saved with a UTF-8 BOM keeps its first table. The clock's zone code is the stdlib's `chrono_tz`, so the darshini

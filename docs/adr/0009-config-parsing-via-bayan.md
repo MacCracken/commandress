@@ -5,6 +5,8 @@
 
 > **Update 2026-11-06** (annotation, not a revision — the decision below stands): 1.2.1 moved the pin to tag 1.11.1 with cyrius 6.7.18. That closes two negatives listed below: the quadratic dotted-key case (465 ms → 15.5 ms) and the CRLF `---` divider. `src/config.cyr` now calls the `_by_cstr` lookups, because the bare names are deprecated upstream.
 
+> **Update 2026-12-21** (annotation, not a revision — the decision below stands): 1.7.3 moved the pin to tag 1.11.7, the bayan the cyrius 6.7.24 snapshot bundles, whose own pin is 6.7.23. Every shipped theme and example renders the same bytes through it. Flat TOML now reads a multi-line inline table to its brace, and is 2 to 4 % slower by bayan's figures (`config_load` 37.2 → 37.9 µs here). See the [2026-12-21 audit](../audit/2026-12-21-audit.md).
+
 ## Context
 
 `~/.commandress` was parsed by `lib/toml.cyr` and `lib/cyml.cyr`. Both were left over from before the stdlib moved them into bayan at cyrius 6.1.25. No toolchain snapshot has shipped either file since, so `cyrius lib sync` could not update them and no pin described them. They were last edited by hand for the 6.6.0 value form.

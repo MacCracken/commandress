@@ -897,17 +897,17 @@ fn config_load(path): i64 {
     # own. Each gets its [[segments.X]] block in v0.6.0 so users can
     # recolor without having to touch the dispatcher in code.
     _load_color_only_section(c, CFG_SGR_HOSTNAME, CFG_BG_HOSTNAME, CFG_MAX_HOSTNAME,
-                             sections, "segments.hostname", palette);
+      sections, "segments.hostname", palette);
     _load_color_only_section(c, CFG_SGR_USER, CFG_BG_USER, CFG_MAX_USER,
-                             sections, "segments.user", palette);
+      sections, "segments.user", palette);
     _load_color_only_section(c, CFG_SGR_CYRIUS_ENV, CFG_BG_CYRIUS_ENV, CFG_MAX_CYRIUS,
-                             sections, "segments.cyrius_env", palette);
+      sections, "segments.cyrius_env", palette);
     _load_probe_section(c, CFG_SGR_PYTHON_ENV, CFG_BG_PYTHON_ENV, CFG_PROBE_MS_PYTHON, CFG_MAX_PYTHON,
-                        sections, "segments.python_env", palette);
+      sections, "segments.python_env", palette);
     _load_probe_section(c, CFG_SGR_NODE_ENV, CFG_BG_NODE_ENV, CFG_PROBE_MS_NODE, CFG_MAX_NODE,
-                        sections, "segments.node_env", palette);
+      sections, "segments.node_env", palette);
     _load_probe_section(c, CFG_SGR_RUSTUP_ENV, CFG_BG_RUSTUP_ENV, CFG_PROBE_MS_RUSTUP, CFG_MAX_RUSTUP,
-                        sections, "segments.rustup_env", palette);
+      sections, "segments.rustup_env", palette);
 
     # Dotted keys never reach the allow-lists above, so check them here.
     _warn_nested_keys(sections, "prompt");

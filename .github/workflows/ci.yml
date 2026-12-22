@@ -56,6 +56,14 @@ jobs:
         # binary that ships, so a DCE miscompile could not show up here. ADR 0010.
         run: CYRIUS_DCE=1 cyrius test tests/commandress.tcyr
 
+      - name: Fuzz the output filter
+        # 500,000 seeded strings through `_sanitize_bytes`, checked against an oracle of
+        # its own, and again under the allocator's red zones. About a second. Until 1.7.3
+        # the fuzz target was a stub that passed by construction (audit 2026-12-21, Q-01).
+        run: |
+          cyrius fuzz
+          cyrius fuzz --poison
+
       - name: Run the shipped binary
         # The suite never runs src/main.cyr. This does, and it is the only step that
         # measures a real cold start. See the header of smoke.sh.
@@ -107,6 +115,11 @@ jobs:
 
       - name: Test
         run: CYRIUS_DCE=1 cyrius test tests/commandress.tcyr
+
+      - name: Fuzz the output filter
+        run: |
+          cyrius fuzz
+          cyrius fuzz --poison
 
       - name: Run the shipped binary
         run: scripts/smoke.sh build/cmdrs

@@ -59,12 +59,13 @@ stdlib = ["string", "fmt", "alloc", "io", "vec", "str", "syscalls", "assert", "a
 # the config (ADR 0009), and JSON for `package.json` (ADR 0013). This repo calls only
 # bayan's flat JSON parser, not its tree parser: ADR 0013 has the measurements.
 #
-# 1.11.1's own pin is cyrius 6.7.16. It is not the newest: the cyrius 6.7.24 snapshot
-# bundles 1.11.7, and 1.7.0 moved only the toolchain. Read a tag's `cyrius` pin before
-# moving this.
+# 1.7.3 moved this to 1.11.7, the bayan the cyrius 6.7.24 snapshot bundles. Its own pin is
+# cyrius 6.7.23. From 1.11.5 the flat JSON parser refuses a document it cannot read to its
+# closing `}`, where it answered the members before the defect, so `node_env` shows nothing
+# for such a `package.json`. Read a tag's `cyrius` pin before moving this.
 [deps.bayan]
 git = "https://github.com/MacCracken/bayan.git"
-tag = "1.11.1"
+tag = "1.11.7"
 modules = ["dist/bayan-toml.cyr", "dist/bayan-cyml.cyr", "dist/bayan-json.cyr"]
 
 # cmdit — sovereign CLI / argument-parsing library (getopt-long), the stdlib

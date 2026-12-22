@@ -81,14 +81,66 @@ fn _utf8_seq_len(s, n): i64 {
     return need + 1;
 }
 
+# 1 if code point `cp` reorders text or hides it, so that what a terminal shows is not
+# what the bytes say (2026-11-06 audit, known gaps; 1.7.3):
+#   - Unicode's Bidi_Control set: U+061C, U+200E..U+200F, U+202A..U+202E, U+2066..U+2069.
+#     An override can make a bidi-aware terminal show text in another order.
+#   - The invisible U+200B, U+2060..U+206F and U+FEFF, which make two names look alike.
+#   - The line and paragraph separators U+2028..U+2029.
+#   - The tag characters U+E0000..U+E007F, which spell ASCII no one can see.
+# ZWNJ and ZWJ (U+200C..U+200D) stay: Persian and Indic text and emoji sequences need
+# them. So do variation selectors. General_Category Cf would take all of those, and its
+# table, so the set is written out.
+fn _cp_hidden(cp): i64 {
+    if (cp == 0x061C) { return 1; }
+    if (cp == 0x200B) { return 1; }
+    if (cp >= 0x200E) { if (cp <= 0x200F) { return 1; } }
+    if (cp >= 0x2028) { if (cp <= 0x202E) { return 1; } }
+    if (cp >= 0x2060) { if (cp <= 0x206F) { return 1; } }
+    if (cp == 0xFEFF) { return 1; }
+    if (cp >= 0xE0000) { if (cp <= 0xE007F) { return 1; } }
+    return 0;
+}
+
+# 1 if a sequence led by `c` can encode a code point `_cp_hidden` names: U+061C is D8,
+# U+2000..U+2FFF are E2, U+FEFF is EF and U+E0000.. is F3. Every other sequence skips the
+# decode, which is most of what the check costs on real text.
+fn _lead_may_hide(c): i64 {
+    if (c == 0xD8) { return 1; }
+    if (c == 0xE2) { return 1; }
+    if (c == 0xEF) { return 1; }
+    if (c == 0xF3) { return 1; }
+    return 0;
+}
+
+# The code point of the well-formed sequence of `seq` bytes at `s`, as `_utf8_seq_len`
+# measured it.
+fn _utf8_cp(s, seq): i64 {
+    var c = load8(s);
+    if (seq == 2) { return ((c & 0x1F) << 6) | (load8(s + 1) & 0x3F); }
+    if (seq == 3) {
+        return ((c & 0x0F) << 12) | ((load8(s + 1) & 0x3F) << 6) | (load8(s + 2) & 0x3F);
+    }
+    return ((c & 0x07) << 18) | ((load8(s + 1) & 0x3F) << 12) | ((load8(s + 2) & 0x3F) << 6)
+    | (load8(s + 3) & 0x3F);
+}
+
 # Copy `len` bytes from `src` to `dst`, which must hold that many, keeping only what
-# cannot drive a terminal. Returns the count. This is the one filter: both output
-# paths below use it, so they cannot drift apart.
+# cannot drive a terminal or hide from the person reading it. Returns the count. This is
+# the one filter: both output paths below use it, so they cannot drift apart.
 #
-# It owes the terminal one property of its OUTPUT, and every branch keeps it:
+# It owes the terminal two properties of its OUTPUT:
 #
 #   No C0 byte, no DEL, and a byte in 0x80..0x9F only inside a well-formed UTF-8
 #   sequence for a code point at or above U+00A0.
+#
+#   No well-formed sequence for a code point `_cp_hidden` names.
+#
+# One pass drops what breaks either rule. But a drop can join its neighbours, and since
+# 1.7.3 it can join them into something the pass removes: U+FEFF is EF BB BF, three bytes
+# that each survive alone as Latin-1, so `EF 01 BB BF` lost the 01 and came out whole. So
+# the pass runs again on its own output until it removes nothing. That output is a fixed
+# point, and so holds every rule the pass checks. Clean input takes one pass, as before.
 #
 # Audit 2026-08-26, A-05 added the C1 half as a check on adjacent INPUT bytes, `C2`
 # then `80..9F`. U+0080..U+009F are controls: a UTF-8 terminal that honours C1 reads
@@ -108,6 +160,17 @@ fn _utf8_seq_len(s, n): i64 {
 # Bytes 0xA0..0xFF outside a valid sequence stay. A UTF-8 terminal draws a replacement
 # character, and on a Latin-1 terminal they are the letters of a real directory name.
 fn _sanitize_bytes(src, len, dst): i64 {
+    var n = _sanitize_pass(src, len, dst);
+    var before = len;
+    while (n != before) {
+        before = n;
+        n = _sanitize_pass(dst, n, dst);
+    }
+    return n;
+}
+
+# One pass of `_sanitize_bytes`. `dst` may be `src`: it writes no further than it has read.
+fn _sanitize_pass(src, len, dst): i64 {
     var out = 0;
     var i = 0;
     while (i < len) {
@@ -129,12 +192,21 @@ fn _sanitize_bytes(src, len, dst): i64 {
                 }
                 i = i + 1;
             } else {
-                var is_c1 = 0;
+                var drop = 0;
                 if (c == 0xC2) {
-                    if (load8(src + i + 1) < 0xA0) { is_c1 = 1; }
+                    if (load8(src + i + 1) < 0xA0) { drop = 1; }        # a C1 control
                 }
-                if (is_c1 == 0) {
-                    memcpy(dst + out, src + i, seq);
+                if (drop == 0) {
+                    if (_lead_may_hide(c) == 1) {
+                        if (_cp_hidden(_utf8_cp(src + i, seq)) == 1) { drop = 1; }
+                    }
+                }
+                if (drop == 0) {
+                    var k = 0;
+                    while (k < seq) {                                   # forward, so in place is safe
+                        store8(dst + out + k, load8(src + i + k));
+                        k = k + 1;
+                    }
                     out = out + seq;
                 }
                 i = i + seq;
@@ -144,6 +216,8 @@ fn _sanitize_bytes(src, len, dst): i64 {
     return out;
 }
 
+# `s` filtered by `_sanitize_bytes`, as a fresh cstring, or 0 for a 0 `s` or a refused
+# allocation. Render calls it on every segment's output.
 fn sanitize_segment_output(s): i64 {
     if (s == 0) { return 0; }
     var len = strlen(s);

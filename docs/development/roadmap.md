@@ -14,29 +14,15 @@
 
 ## Status
 
-Current release is **1.7.2**. The public API is frozen per [ADR 0007](../adr/0007-schema-freeze.md):
+Current release is **1.7.3**. The public API is frozen per [ADR 0007](../adr/0007-schema-freeze.md):
 everything below is either **additive** on a not-frozen surface, or routed through the documented
 3-step deprecation path. No item here breaks a v1 config.
 
 | Slot | Theme |
 |---|---|
-| **1.7.3** | Untrusted input: its parsers and the sanitizer |
 | **1.7.4** | The release ships the binary CI tested |
 | **1.8.0** | Additive config |
 | **1.x.x** | Unscheduled: gated on something outside this repo |
-
----
-
-## 1.7.3 — Untrusted input: its parsers and the sanitizer
-
-Each item changes how untrusted input is read or shown: `package.json`, and whatever a repo or the environment
-puts in front of the sanitizer. A bayan pin bump and a change to `_sanitize_bytes` are trigger points for the
-next audit, so an audit pass closes the slot.
-
-| Item | Source |
-|---|---|
-| **bayan 1.11.1 → 1.11.7.** The cyrius 6.7.24 snapshot bundles 1.11.7, whose pin is cyrius 6.7.23. From 1.11.5 the flat JSON parser refuses a document it cannot read to its closing `}`, where it answered the members before the defect, so `node_env` will show nothing for such a `package.json`. 1.11.5's double-free fix is in the tree parsers, which this repo does not vendor. | `cyrius.cyml`, the comment on `[deps.bayan]` |
-| **Invisible and bidi characters pass the sanitizer.** U+202A–202E and U+2066–2069 (bidi overrides and isolates), U+200B–200F, U+2028–2029, U+FEFF and the tag characters U+E0000–E007F are valid UTF-8 and reach the terminal. A bidi override can reorder what a bidi-aware terminal shows. | [2026-11-06 audit](../audit/2026-11-06-audit.md), *Known gaps* |
 
 ---
 

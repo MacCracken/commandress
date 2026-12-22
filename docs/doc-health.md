@@ -6,7 +6,7 @@ type: state
 
 # Documentation Health — commandress
 
-> **Last refresh**: 2026-12-21 (rows touched at 1.7.2; the last full re-inventory was the 1.2.3
+> **Last refresh**: 2026-12-21 (rows touched at 1.7.3; the last full re-inventory was the 1.2.3
 > sweep, 2026-11-06). | **Refresh cadence**: when docs are touched, update the affected row. **Scope**: this
 > repo only — the whole `docs/` tree, `adapters/README.md`, and root-level files. Stdlib
 > docs live in [cyrius](https://github.com/MacCracken/cyrius) and aren't audited here.
@@ -63,7 +63,7 @@ scripts whose header comments carry rationale.
 | File | Last touched | Status | Notes |
 |---|---|---|---|
 | `README.md` | 2026-12-21 | ✅ Fresh | Status line, layout tree, roadmap pointers. `cwd`'s source names `$PWD` on agnos at 1.6.0. Platforms at 1.7.0. Deps at 1.7.2: the stdlib's `chrono_tz`, and two source deps. |
-| `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.2. |
+| `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.3. |
 | `CLAUDE.md` | 2026-08-26 | 🔵 Evergreen | Process + rules. |
 | `adapters/README.md` | 2026-11-06 | ✅ Fresh | Security section rewritten around the reference rule (ADR 0011). |
 
@@ -71,8 +71,8 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.7.2. Gained *Hosts* at 1.7.0. The bench table is the 1.7.2 Linux run. |
-| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`. A seventh, the darshini swap, shipped in 1.7.2 itself. Every gate was re-checked on 2026-12-21. |
+| `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.7.3. Gained *Hosts* at 1.7.0. The bench table is the 1.7.3 Linux run. |
+| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`. A seventh, the darshini swap, shipped in 1.7.2 itself. Every gate was re-checked on 2026-12-21. The 1.7.3 slot shipped at 1.7.3. |
 
 ### `docs/adr/` — 18 records
 
@@ -87,11 +87,11 @@ scripts whose header comments carry rationale.
 | `0006-config-path-rename.md` | 2026-05-18 | 🟢 Current | Accepted. |
 | `0007-schema-freeze.md` | 2026-12-21 | ✅ Fresh | Accepted, and load-bearing. Annotated at 1.2.2, 1.3.0, 1.3.1, 1.4.1, 1.5.0 and 1.5.1, as what it reserved shipped. Annotated at 1.7.0, for `$PATH`, and at 1.7.1, for `leader`. |
 | `0008-cli-parsing-via-cmdit.md` | 2026-11-06 | ✅ Fresh | Accepted. Annotated at 1.5.3. |
-| `0009-config-parsing-via-bayan.md` | 2026-11-06 | ✅ Fresh | Accepted. Its "never reads a repo-local config" is annotated as out of date. |
+| `0009-config-parsing-via-bayan.md` | 2026-12-21 | ✅ Fresh | Accepted. Its "never reads a repo-local config" is annotated as out of date. Annotated at 1.7.3 for the bayan 1.11.7 pin. |
 | `0010-dead-code-elimination-on-every-build.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.2.2. |
 | `0011-prompt-holds-a-reference-not-the-bytes.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.2.3. Reverses P-01's approach. |
 | `0012-cache-bounded-by-construction.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.2.3. Replaces the planned eviction. Re-checked at 1.4.1. |
-| `0013-package-json-via-flat-bayan-json.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.4.0, with the measurements for all three candidates. |
+| `0013-package-json-via-flat-bayan-json.md` | 2026-12-21 | ✅ Fresh | Accepted at 1.4.0, with the measurements for all three candidates. Annotated at 1.7.3: a cut file and an unreadable member now render nothing. |
 | `0014-version-probes-never-see-the-repo.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.4.1. Why the roadmap's plan could not be built as written. |
 | `0015-pins-keep-their-name-and-shape.md` | 2026-11-10 | ✅ Fresh | Accepted at 1.5.0. Why the audit's shape rule could not close T-05 alone. Annotated at 1.5.2, and at 1.6.0, where ADR 0017 supersedes its agnos bullet. |
 | `0016-local-time-through-darshini.md` | 2026-12-21 | 📦 Archived | Accepted at 1.5.1, superseded by 0019 at 1.7.2. Why the clock is local by default, and why the zone code was pinned, not written here. |
@@ -115,13 +115,14 @@ scripts whose header comments carry rationale.
 |---|---|---|---|
 | `2026-05-18-audit.md` | 2026-05-18 | 📦 Archived | Dated snapshot (F-1…F-12). Never edit. |
 | `2026-08-26-audit.md` | 2026-08-26 | 📦 Archived | Dated snapshot. Never edit. Corrected by the next row. |
-| `2026-11-06-audit.md` | 2026-11-06 | ✅ Fresh | 1.2.3 sweep — 2 HIGH / 6 MEDIUM / 20 LOW / 5 INFO, plus *Verified clean*, *Confirmed but deliberately not fixed*, *Known gaps*. D-05 and D-06 annotated at 1.5.3. The `PATH` lookup note annotated at 1.7.0. Four known gaps and the `cache_put` row annotated at 1.7.2. |
+| `2026-11-06-audit.md` | 2026-11-06 | ✅ Fresh | 1.2.3 sweep — 2 HIGH / 6 MEDIUM / 20 LOW / 5 INFO, plus *Verified clean*, *Confirmed but deliberately not fixed*, *Known gaps*. D-05 and D-06 annotated at 1.5.3. The `PATH` lookup note annotated at 1.7.0. Four known gaps and the `cache_put` row annotated at 1.7.2. The invisible-character gap annotated as fixed at 1.7.3. |
+| `2026-12-21-audit.md` | 2026-12-21 | ✅ Fresh | 1.7.3, scoped to the bayan 1.11.7 move and the filter's hidden set: 3 LOW and 1 INFO fixed or made explicit, one optimization, one gap left on purpose. |
 
 ### `docs/guides/`
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `getting-started.md` | 2026-12-21 | ✅ Fresh | Updated at 1.2.2 and 1.2.3. Colour forms at 1.3.0, version probes at 1.4.1, long values at 1.5.0, the clock at 1.5.1, `cwd`'s source on agnos at 1.6.0, `leader` at 1.7.1. |
+| `getting-started.md` | 2026-12-21 | ✅ Fresh | Updated at 1.2.2 and 1.2.3. Colour forms at 1.3.0, version probes at 1.4.1, long values at 1.5.0, the clock at 1.5.1, `cwd`'s source on agnos at 1.6.0, `leader` at 1.7.1. The filter's two rules, and the audits to read, at 1.7.3. |
 | `zsh-setup.md` | 2026-12-20 | ✅ Fresh | **Security-relevant repair.** New paste, executed under attack. |
 | `bash-setup.md` | 2026-12-20 | ✅ Fresh | **Security-relevant repair.** New paste, executed under attack. |
 

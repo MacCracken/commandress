@@ -380,6 +380,37 @@ fn bench_pin_word(): i64 {
     return 0;
 }
 
+# The output filter on a branch-length run of mixed text: ASCII, Latin, a symbol, CJK
+# and an emoji, 128 bytes. Since 1.7.3 each multi-byte sequence is also decoded and
+# checked against the hidden set. Clean input takes one pass.
+fn bench_sanitize_text(): i64 {
+    var unit = "feature/caf\xc3\xa9-\xe2\x9c\x93-\xe6\x97\xa5\xe6\x9c\xac-\xf0\x9f\x98\x80-";
+    var ul = strlen(unit);
+    var text = alloc(160);
+    var n = 0;
+    while (n + ul <= 128) {
+        memcpy(text + n, unit, ul);
+        n = n + ul;
+    }
+    store8(text + n, 0);
+    var b = bench_new("sanitize_segment_output (128 B of text)");
+    var rounds = 50;
+    var batch = 200;
+    var ri = 0;
+    while (ri < rounds) {
+        bench_batch_start(b);
+        var bi = 0;
+        while (bi < batch) {
+            sanitize_segment_output(text);
+            bi = bi + 1;
+        }
+        bench_batch_stop(b, batch);
+        ri = ri + 1;
+    }
+    bench_report(b);
+    return 0;
+}
+
 # A cut, which is the slow path. A value that fits only pays for strlen.
 fn bench_cap_output(): i64 {
     var long = alloc(8200);
@@ -548,6 +579,7 @@ fn main(): i64 {
     _bench_time("time_render (utc)", 1);
     bench_pin_word();
     bench_cap_output();
+    bench_sanitize_text();
     bench_probe_cached();
     bench_rustup_env_segment();
     bench_rustup_env_parse_toml();

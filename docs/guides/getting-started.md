@@ -208,8 +208,10 @@ paste in from elsewhere.
 6. Bump `CHANGELOG.md` `[Unreleased] / Added`
 7. If the segment design is non-trivial, file an ADR (see [`../adr/template.md`](../adr/template.md))
 
-Segment output is sanitized at one chokepoint in `src/render.cyr`, so a new segment gets
-control-byte filtering for free — but read the [2026-08-26 audit](../audit/2026-08-26-audit.md)
+Segment output is sanitized at one chokepoint in `src/render.cyr`, so a new segment gets the
+filter for free: control bytes go, and since 1.7.3 so do the characters that reorder or hide text.
+`_sanitize_bytes` in `src/color.cyr` states both rules. Read the
+[2026-11-06](../audit/2026-11-06-audit.md) and [2026-12-21](../audit/2026-12-21-audit.md) audits
 first if your segment copies bytes from outside commandress.
 
 ## Running standalone

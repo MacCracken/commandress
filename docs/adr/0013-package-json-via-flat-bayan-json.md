@@ -22,6 +22,7 @@ Three things shaped it.
 - `.nvmrc` wins from any level above the cwd. `package.json` is the fallback.
 - Only the **nearest** `package.json` is read. One with no `engines` stops the search.
 - The read stops at 16 KB. What came before the cut still counts, because the flat parser returns the members it read.
+  > **Update 2026-12-21** (annotation, not a revision): no longer true from 1.7.3. bayan 1.11.5 and later read a document to its closing `}` or not at all, so a file over 16 KB renders nothing, and 1.7.3 does not parse it. See the [2026-12-21 audit](../audit/2026-12-21-audit.md), D-01.
 - A value over 255 bytes, or containing a backslash, renders empty.
 - The value renders as written. `engines.node` is a range such as `>=18`: what the project asks for, not what is installed.
 
@@ -47,6 +48,7 @@ All of it fits the 5 ms budget. Without `node_env` in the segments the cost is f
 - **Negative** — A hostile repo can slow its own prompt by about 1 ms, through thousands of distinct keys. The duplicate-key check is the cost. The scanner would not have this.
 - **Negative** — The `exit 134` trap is in the binary. It fires on a read past the input, which would be a bug in bayan, and 60,000 hostile runs did not reach it. It is the safer failure, but it would blank that prompt.
 - **Negative** — The flat parser is forgiving, so a comment or trailing comma still gives a value. A repo can put any string in a valid file, so this adds no capability.
+  > **Update 2026-12-21** (annotation, not a revision): from 1.7.3, on bayan 1.11.7, a trailing comma and a BOM are still read, but a comment, a raw control byte or a byte that is not UTF-8 in any string refuses the document, and so does a cut one. See the [2026-12-21 audit](../audit/2026-12-21-audit.md), D-02.
 - **Neutral** — Keys and values compare as written, so `"engines"` is not found. That is the warning in bayan's header, and it matters for allowlists. Here a miss renders nothing.
 - **Neutral** — The prompt shows a range for any Node project with `engines` and no `.nvmrc`. A workspace package does not show its monorepo root's range. Showing the running version is a shellout: roadmap 1.4.1.
   > **Update 2026-11-06** (annotation, not a revision): since 1.5.0 the value must look like a semver range, so a value with a colon renders empty, and `package.json` goes through the same symlink rule as a pin. All 2,114 real values surveyed pass. See [ADR 0015](0015-pins-keep-their-name-and-shape.md).

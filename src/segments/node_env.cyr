@@ -22,8 +22,9 @@
 # an attacker chose reach a parser. ADR 0013 has the reasoning and the measurements:
 #   - `read_pin_file` refuses a FIFO or device (audit A-01), and a symlink to a file of
 #     another name (ADR 0015).
-#   - PKG_FILE_CAP bounds the parse. Past it the file is simply not seen, which loses
-#     nothing before the cut: bayan's flat parser returns the members it read.
+#   - PKG_FILE_CAP bounds the parse. A file past it renders nothing and is not parsed.
+#     Since bayan 1.11.5 a document is read to its closing `}` or not at all, so a cut
+#     one would give nothing anyway. Until 1.7.3 the members before the cut counted.
 #   - NODE_RANGE_MAX bounds the output, and the value must look like a semver range.
 #   - The value goes through `sanitize_segment_output` like all segment output.
 #
@@ -78,10 +79,13 @@ fn node_env_parse_package(buf, n): i64 {
 fn _node_package_range(root): i64 {
     var path = join_path(root, "/package.json");
     if (path == 0) { return 0; }
-    var buf = alloc(PKG_FILE_CAP);
+    # One byte past the cap, so a file over it is seen rather than cut, as the config's
+    # cap does (audit 2026-11-06, D-03).
+    var buf = alloc(PKG_FILE_CAP + 1);
     if (buf == 0) { return 0; }
-    var n = read_pin_file(path, buf, PKG_FILE_CAP);
+    var n = read_pin_file(path, buf, PKG_FILE_CAP + 1);
     if (n <= 0) { return 0; }
+    if (n > PKG_FILE_CAP) { return 0; }
     return node_env_parse_package(buf, n);
 }
 

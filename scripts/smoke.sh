@@ -61,6 +61,14 @@ out="$("$bin")" || fail "non-zero exit"
 right="$("$bin" --side=right)" || fail "--side=right: non-zero exit"
 [[ "$right" != *'> '* ]] || fail "--side=right painted the trailer"
 [[ "$right" == *'3.11'* ]] || fail "--side=right lost its segment"
+
+# A bidi override, and a U+FEFF that a dropped C0 would join from three bytes that each
+# survive alone (1.7.3). Octal, because bash 3.2 has no \u.
+export VIRTUAL_ENV=$'/venvs/3.11\342\200\256X\357\001\273\277Y'
+out="$("$bin")" || fail "non-zero exit"
+[[ "$out" == *'3.11X'* ]] || fail "python_env lost VIRTUAL_ENV"
+[[ "$out" != *$'\342\200\256'* ]] || fail "a bidi override from VIRTUAL_ENV reached stdout"
+[[ "$out" != *$'\357\273\277'* ]] || fail "a U+FEFF joined across a dropped byte reached stdout"
 unset VIRTUAL_ENV
 
 # A version probe must never see the repo. The stand-in `node` records where it ran and

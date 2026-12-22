@@ -5,7 +5,9 @@
 
 ## Version
 
-**1.7.2** — 2026-12-21. **A config saved with a UTF-8 BOM keeps its first table**, where it lost it with no warning. The clock's zone code is the stdlib's `chrono_tz`, and the darshini pin is gone ([ADR 0019](../adr/0019-local-time-through-the-stdlib.md)): all 1,795 zone files here render as `date` and 1.7.1 do. On agnos `cmdrs_getcwd` calls the stdlib's `sys_getcwd`, booted on agnos 1.58.2: 30 of 30. The roadmap holds open work only, in release slots.
+**1.7.3** — 2026-12-21. **The prompt no longer paints characters that reorder or hide text**: the filter drops Unicode's bidi controls, the invisible U+200B, U+2060..U+206F and U+FEFF, the line and paragraph separators and the tag characters, and runs to a fixed point so a dropped byte cannot join one back together. bayan moves to 1.11.7, which reads a `package.json` whole or not at all. A scoped audit closes the 1.7.3 slot ([2026-12-21](../audit/2026-12-21-audit.md)).
+
+**1.7.2** — 2026-12-21. Prior: **A config saved with a UTF-8 BOM keeps its first table**, where it lost it with no warning. The clock's zone code is the stdlib's `chrono_tz`, and the darshini pin is gone ([ADR 0019](../adr/0019-local-time-through-the-stdlib.md)): all 1,795 zone files here render as `date` and 1.7.1 do. On agnos `cmdrs_getcwd` calls the stdlib's `sys_getcwd`, booted on agnos 1.58.2: 30 of 30. The roadmap holds open work only, in release slots.
 
 **1.7.1** — 2026-12-21. Prior: **`[[prompt]] leader`**: text painted before the first left segment, so `"\n"` puts a blank line above the prompt. Additive and empty by default, so nothing changes without it. No measurable cost.
 
@@ -47,7 +49,7 @@ Structured shell prompt renderer for [agnoshi](https://github.com/MacCracken/agn
 |---|---|
 | x86_64 Linux | Primary. CI, and the released binary |
 | arm64 macOS | Supported since 1.7.0. CI, built from source. Run on macOS 27.2.1 |
-| x86_64 agnos | `cyrius build --agnos`, compiled in CI. Booted at 1.7.2 on agnos 1.58.2 |
+| x86_64 agnos | `cyrius build --agnos`, compiled in CI. Booted at 1.7.3 on agnos 1.58.2 |
 | arm64 Linux | `cyrius build --aarch64` succeeds on cyrius 6.7.24. Not run |
 | Intel macOS | Not tried |
 
@@ -80,7 +82,8 @@ Structured shell prompt renderer for [agnoshi](https://github.com/MacCracken/agn
 ## Binary
 
 - `cmdrs` (output in `build/cmdrs` after `cyrius build`)
-- 1.7.2: **163,736 B** on Cyrius 6.7.24, x86_64, up from 159,592 B at 1.7.1 by **+4,144 B (+2.6 %)**: the stdlib's `chrono_tz` in place of darshini's zone code. `--agnos`: **159,440 B**, booted.
+- 1.7.3: **172,032 B** on Cyrius 6.7.24, x86_64, up from 163,736 B at 1.7.2 by **+8,296 B (+5.1 %)**: bayan 1.11.7's sublibs (+4,200 B) and the filter's hidden set (+4,096 B). `--agnos`: **163,640 B** (+4,200 B), booted.
+- Prior: 1.7.2: **163,736 B** on Cyrius 6.7.24, x86_64, up from 159,592 B at 1.7.1 by **+4,144 B (+2.6 %)**: the stdlib's `chrono_tz` in place of darshini's zone code. `--agnos`: **159,440 B**, booted.
 - Prior: 1.7.1 on arm64 macOS: **526,192 B**, the same as 1.7.0. x86_64 and `--agnos` were not measured.
 - Prior: 1.7.0 on arm64 macOS: **526,192 B** on Cyrius 6.7.24. 284,988 B of that is unreachable code, which the compiler blanks but does not yet remove on arm64 macOS. The x86_64 and `--agnos` sizes at 1.7.0 have not been measured.
 - 1.6.0: **221,104 B** on Cyrius 6.7.18, x86_64, up from 221,096 B at 1.5.3 by **+8 B** (text +112 B): the `_fd_is_regular` split. The rest of 1.6.0 is agnos-only: adding an unreachable function leaves this binary byte-identical.
@@ -103,31 +106,32 @@ Structured shell prompt renderer for [agnoshi](https://github.com/MacCracken/agn
 
 ## Benchmarks
 
-Captured 2026-12-21 at 1.7.2 on the dev host (Linux 7.3.9-arch1-1, x86_64), from the repo's own path. Alternating runs from a scratch path showed this host's bench bimodal that day, `render_prompt` at about 12 or 18.5 µs, for 1.7.1 and 1.7.2 alike. The bench harness subtracts a measured timer floor (~1.2 µs per clock read) from every sample. Since 6.6.x it prints the mean as `min` and `max` when a row cannot resolve them, which is why `pin_word` reads `min=max` below. `vcs_render` includes one cold batch here: see *In-flight work*.
+Captured 2026-12-21 at 1.7.3 on the dev host (Linux 7.3.9-arch1-1, x86_64), from the repo's own path. Earlier that day alternating runs from a scratch path showed this host's bench bimodal, `render_prompt` at about 12 or 18.5 µs, for 1.7.1 and 1.7.2 alike. The bench harness subtracts a measured timer floor (~1.2 µs per clock read) from every sample. Since 6.6.x it prints the mean as `min` and `max` when a row cannot resolve them, which is why `pin_word` reads `min=max` below. `vcs_render` includes one cold batch here: see *In-flight work*.
 
 | Operation | Avg | Min | Max |
 |---|---|---|---|
-| **`cli_parse` (cmdit `--side`)** | **828 ns** | **756 ns** | **1.026 µs** |
-| `cwd_render` | 669 ns | 654 ns | 725 ns |
-| `exit_render(nonzero)` | 25 ns | 24 ns | 31 ns |
-| `config_default` | 1.041 µs | 993 ns | 1.155 µs |
-| **`config_load` (largest theme)** | **39.312 µs** | **38.916 µs** | **40.301 µs** |
-| `vcs_parse_render` (pure parser) | 101 ns | 100 ns | 107 ns |
-| **`vcs_render` (cached, 1s TTL)** | **64.959 µs** | **6.112 µs** | **1.150 ms** |
-| `cyrius_env_parse_version` (pure parser) | 44 ns | 42 ns | 55 ns |
-| `cyrius_env_render` (file path, no shellout) | 6.516 µs | 6.382 µs | 6.656 µs |
-| `python_env_basename` (pure parser) | 61 ns | 59 ns | 67 ns |
-| `python_env_render` (empty walk) | 8.154 µs | 8.077 µs | 8.212 µs |
-| `node_env_render` (empty walk) | 8.375 µs | 8.291 µs | 8.685 µs |
-| `node_env_parse_package` (pure parser) | 5.067 µs | 4.975 µs | 5.390 µs |
-| `time_render` (local, zone read each call) | 13.955 µs | 13.603 µs | 15.145 µs |
-| `time_render` (`utc = true`) | 463 ns | 463 ns | 463 ns |
-| `pin_word` | 233 ns | 233 ns | 233 ns |
-| `cap_output` (8 KB to 128) | 1.031 µs | 1.031 µs | 1.031 µs |
-| `probe_run` (cached) | 4.180 µs | 4.101 µs | 4.722 µs |
-| `rustup_env_render` (empty walk) | 8.140 µs | 8.057 µs | 8.221 µs |
-| `rustup_env_parse_toml` (pure parser) | 1.217 µs | 1.145 µs | 1.472 µs |
-| `render_prompt (default cwd+vcs+exit)` | 9.029 µs | 8.972 µs | 9.152 µs |
+| **`cli_parse` (cmdit `--side`)** | **792 ns** | **681 ns** | **865 ns** |
+| `cwd_render` | 650 ns | 635 ns | 698 ns |
+| `exit_render(nonzero)` | 24 ns | 22 ns | 29 ns |
+| `config_default` | 995 ns | 915 ns | 1.249 µs |
+| **`config_load` (largest theme)** | **38.378 µs** | **37.718 µs** | **39.221 µs** |
+| `vcs_parse_render` (pure parser) | 101 ns | 95 ns | 107 ns |
+| **`vcs_render` (cached, 1s TTL)** | **66.260 µs** | **4.691 µs** | **1.180 ms** |
+| `cyrius_env_parse_version` (pure parser) | 42 ns | 39 ns | 48 ns |
+| `cyrius_env_render` (file path, no shellout) | 6.127 µs | 5.890 µs | 6.368 µs |
+| `python_env_basename` (pure parser) | 45 ns | 42 ns | 53 ns |
+| `python_env_render` (empty walk) | 7.661 µs | 7.307 µs | 7.938 µs |
+| `node_env_render` (empty walk) | 7.960 µs | 7.537 µs | 8.293 µs |
+| `node_env_parse_package` (pure parser) | 5.984 µs | 5.764 µs | 6.297 µs |
+| `time_render` (local, zone read each call) | 13.399 µs | 12.373 µs | 14.506 µs |
+| `time_render` (`utc = true`) | 423 ns | 423 ns | 423 ns |
+| `pin_word` | 211 ns | 211 ns | 211 ns |
+| `cap_output` (8 KB to 128) | 986 ns | 986 ns | 986 ns |
+| `sanitize_segment_output` (128 B of mixed text) | 459 ns | 459 ns | 459 ns |
+| `probe_run` (cached) | 4.027 µs | 3.875 µs | 4.232 µs |
+| `rustup_env_render` (empty walk) | 7.834 µs | 7.536 µs | 8.334 µs |
+| `rustup_env_parse_toml` (pure parser) | 1.144 µs | 1.144 µs | 1.144 µs |
+| `render_prompt (default cwd+vcs+exit)` | 8.608 µs | 8.406 µs | 8.839 µs |
 
 **Real cold start** on this host, THP `always`: **275 µs** with no config and **492 µs** with the largest theme at 1.6.0, medians of 4,000 runs (289, 502 and 323 µs with `time` reading a zone at 1.5.1, by best-of runs), against the 5 ms budget, which `scripts/smoke.sh` enforces. Budget: 5 ms cold start total ([`architecture/001-prompt-render-budget.md`](../architecture/001-prompt-render-budget.md)). **M6 headline**: `vcs_render` **4.6 ms → ~9 µs avg** with the 1 s TTL cache (on harnesses that resolve it, the `max` is the one cold call that warms the entry; the remaining reads in the bench are the average). `render_prompt (default cwd+vcs+exit)` is **11.092 µs** at 1.2.2, with repeat runs from 11.07 to 12.04 µs — even with vcs in the default set, the cold-start budget is **0.2 % consumed**, and the 1.1.4 stdlib refresh moved it by ~0.3 µs (10.553 µs → 10.851 µs), i.e. noise. **1.1.5 note**: `cli_parse` is the cmdit adoption's measured cost — the hand-rolled walk it replaced benched **56 ns**, so this is a ~212× regression in isolation, ~98 % of it `cmdit_new` zeroing a 64-entry flag table for one flag. It sits **outside `render_prompt`** (which takes `side` as a parameter), so the gate below is unaffected, and against the ~940 µs the binary really spends per invocation an interleaved A/B of the 1.1.4 and 1.1.5 binaries measured **−15 / +1 / +11 µs** — below the noise floor. Accepted knowingly; see [ADR 0008](../adr/0008-cli-parsing-via-cmdit.md). **Resolved at 1.2.0**: cmdit 1.3.0 zeroes that table a word at a time, taking `cli_parse` from 11.20 µs to 0.99 µs. The bench-gate CI step is wired to fail above 5 ms; comfortable headroom. Per-release numbers append to [`benchmarks/history.csv`](../benchmarks/history.csv) for trend visibility — note that `bench-history.sh` silently recorded nothing between 0.9.0 and 1.1.4 (decimal-average rows failed its skip-filter; fixed in 1.1.4), so the CSV has no rows for the releases in that span.
 
@@ -135,13 +139,13 @@ Captured 2026-12-21 at 1.7.2 on the dev host (Linux 7.3.9-arch1-1, x86_64), from
 
 ## Tests
 
-- `tests/commandress.tcyr` — **1,063 assertions across 304 tests** (on macOS, 1 more is skipped), including `render_prompt` byte for byte since 1.3.0: full M1–M7 coverage + the 1.1.9 config-parsing group (12 tests / 23 assertions: the forks' defects, plus the rules `src/config.cyr` keeps across the bayan swap) + the 1.1.5 CLI group (10 tests / 16 assertions over `src/cli.cyr`, driven through cmdit's pure `cmdit_parse_argv` core with synthetic argv — side mapping, the space-separated form, both degrade paths, help/version short-circuits, and a version-drift guard asserting `cmdrs_version()` equals the `VERSION` file) + M8 audit-fix additions for `sanitize_segment_output` (8 cases — F-1), cache hardening (2 cases — F-3/F-4/F-5: mode-0o600 stat-verify, symlink-swap refuses), `parse_last_exit` (6 cases — F-7), and `path_which_in` (3 cases — F-8 relative-rejected / dot-rejected / absolute-resolves-including-mixed). `cyrius test` green.
+- `tests/commandress.tcyr` — **1,086 assertions across 309 tests** (on macOS, 1 more is skipped), including `render_prompt` byte for byte since 1.3.0: full M1–M7 coverage + the 1.1.9 config-parsing group (12 tests / 23 assertions: the forks' defects, plus the rules `src/config.cyr` keeps across the bayan swap) + the 1.1.5 CLI group (10 tests / 16 assertions over `src/cli.cyr`, driven through cmdit's pure `cmdit_parse_argv` core with synthetic argv — side mapping, the space-separated form, both degrade paths, help/version short-circuits, and a version-drift guard asserting `cmdrs_version()` equals the `VERSION` file) + M8 audit-fix additions for `sanitize_segment_output` (8 cases — F-1), cache hardening (2 cases — F-3/F-4/F-5: mode-0o600 stat-verify, symlink-swap refuses), `parse_last_exit` (6 cases — F-7), and `path_which_in` (3 cases — F-8 relative-rejected / dot-rejected / absolute-resolves-including-mixed). `cyrius test` green.
 - `tests/commandress.bcyr` — per-segment + config + parser + full-prompt timings (above).
-- `tests/commandress.fcyr` — fuzz stub (no harness yet).
-- `scripts/smoke.sh` — runs the shipped binary on hostile input and takes a real cold start (1.2.3). Checks D-05 and D-06 since 1.5.3, `hostname` and `ulimit -f 0` since 1.7.0, `leader` since 1.7.1, and a config with a BOM since 1.7.2. Asks the real `cyrius`, so it needs it on PATH. Runs on Linux and macOS.
+- `tests/commandress.fcyr` — fuzzes the output filter: 500,000 seeded strings against an oracle of its own, plain and under `--poison`, in CI on both hosts (1.7.3). It was a stub until then.
+- `scripts/smoke.sh` — runs the shipped binary on hostile input and takes a real cold start (1.2.3). Checks D-05 and D-06 since 1.5.3, `hostname` and `ulimit -f 0` since 1.7.0, `leader` since 1.7.1, a config with a BOM since 1.7.2, and a bidi override and a joined U+FEFF since 1.7.3. Asks the real `cyrius`, so it needs it on PATH. Runs on Linux and macOS.
 - `scripts/adapter-check.sh` — proves both adapters on real zsh and bash, 111 checks (1.2.3), and that a `leader` newline survives both (1.7.1). On bash before 4.4, which macOS ships, it reads the prompt an interactive shell paints.
 - `scripts/lock-check.sh` — regenerates `lib/` and the lock from the pins in a throwaway worktree of HEAD (1.2.3).
-- `scripts/agnos-boot-check.py` — boots `cmdrs --agnos` on the agnos kernel in QEMU under agnsh, types `cd` and `cmdrs`, and reads the prompt off the serial console: 30 checks over ext2 fixtures for every pin reader, a build for each source of the directory (`getcwd`#113, `$PWD`), and two broken builds of this tree as controls that must fail (1.6.0, ADR 0017). Local only: it needs a built agnos, gnoboot and an agnos-target agnsh. Passed on kernel 1.57.19 under agnsh 2.2.0, and at 1.7.2 on kernel 1.58.2. It does not exercise the clock.
+- `scripts/agnos-boot-check.py` — boots `cmdrs --agnos` on the agnos kernel in QEMU under agnsh, types `cd` and `cmdrs`, and reads the prompt off the serial console: 30 checks over ext2 fixtures for every pin reader, a build for each source of the directory (`getcwd`#113, `$PWD`), and two broken builds of this tree as controls that must fail (1.6.0, ADR 0017). Local only: it needs a built agnos, gnoboot and an agnos-target agnsh. Passed on kernel 1.57.19 under agnsh 2.2.0, and at 1.7.2 and 1.7.3 on kernel 1.58.2. It does not exercise the clock.
 
 ## Dependencies
 
@@ -149,7 +153,7 @@ Direct (declared in `cyrius.cyml`):
 
 - stdlib — `string`, `fmt`, `alloc`, `io`, `vec`, `str`, `syscalls`, `assert`, `args`, `bench`, `chrono`, `fnptr`, `process`, `pwd`, `tagged`, `result`, `hashseed`, `atomic`, `math`, `slice`, `sys`, `chrono_tz`. `args` + `bench` were declared at 1.1.5, the next five at 1.1.7, `result` at 1.1.9 and `hashseed` at 1.2.1 (`sys` came at 1.7.0, for `sys_uname`, and `chrono_tz` at 1.7.2, for local time, [ADR 0019](../adr/0019-local-time-through-the-stdlib.md)): all were already compiled in via includes, and an undeclared module is one `cyrius deps` never refreshes.
 - **cmdit** `1.5.1` — first-party AGNOS CLI / argument-parsing distlib, `[deps.cmdit] modules = ["dist/cmdit.cyr"]`, pinned by git tag (`path = "../cmdit"` stays commented out; since cyrius 6.7.6 only `CYRIUS_LOCAL=1` uses it). commandress's **first non-stdlib dependency**, adopted at 1.1.5 per [ADR 0008](../adr/0008-cli-parsing-via-cmdit.md). Compiled in; the binary stays static, and no runtime dependency is added.
-- **bayan** `1.11.1` — first-party AGNOS data-format library, `[deps.bayan] modules = ["dist/bayan-toml.cyr", "dist/bayan-cyml.cyr", "dist/bayan-json.cyr"]`, pinned by git tag per [ADR 0009](../adr/0009-config-parsing-via-bayan.md). The sublibs, not the bundle in the snapshot. Its own pin is 6.7.16. The 6.7.24 snapshot bundles 1.11.7, so it is no longer the newest: 1.7.0 moved only the toolchain.
+- **bayan** `1.11.7` — first-party AGNOS data-format library, `[deps.bayan] modules = ["dist/bayan-toml.cyr", "dist/bayan-cyml.cyr", "dist/bayan-json.cyr"]`, pinned by git tag per [ADR 0009](../adr/0009-config-parsing-via-bayan.md). The sublibs, not the bundle in the snapshot. Its own pin is 6.7.23, and it is what the 6.7.24 snapshot bundles (1.7.3). From 1.11.5 its JSON parse reads a document whole or not at all ([2026-12-21 audit](../audit/2026-12-21-audit.md), D-01, D-02).
 
 Not a dep: **`sit`** is a tool on `PATH`, so nothing pins it. 1.13.1 or later is asked for, because it refuses a `.sit`, `.git` or HEAD link out of the repository. Checked on 1.13.2, where `sit status` takes 1.12 ms against the 5 ms `vcs` budget.
 
