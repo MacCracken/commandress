@@ -420,10 +420,10 @@ fn test_cache_slot_collision_is_a_miss(): i64 {
         i = i + 1;
     }
     cache_put("tst_slot", first, "ONE", 3);
-    assert_eq(cache_get("tst_slot", other, 1), 0, "a slot neighbour does not read this value");
+    assert_eq(cache_get("tst_slot", other, 60), 0, "a slot neighbour does not read this value");
     cache_put("tst_slot", other, "TWO", 3);
-    assert_eq(cache_get("tst_slot", first, 1), 0, "a slot neighbour replaced the entry");
-    _streq_or_dump(cache_get("tst_slot", other, 1), "TWO", "the latest writer reads its value");
+    assert_eq(cache_get("tst_slot", first, 60), 0, "a slot neighbour replaced the entry");
+    _streq_or_dump(cache_get("tst_slot", other, 60), "TWO", "the latest writer reads its value");
     sys_unlink(_cache_path("tst_slot", first));
     return 0;
 }
@@ -470,6 +470,32 @@ fn test_cache_future_mtime_is_a_miss(): i64 {
     var path = _cache_path("tst_future", "/cwd/future");
     assert_eq(_set_mtime(path, clock_epoch_secs() + 3600), 0, "set a future mtime");
     assert_eq(cache_get("tst_future", "/cwd/future", 60), 0, "a future mtime is a miss");
+    assert_eq(_set_mtime(path, clock_epoch_secs() + 10), 0, "set one a few seconds ahead");
+    assert_eq(cache_get("tst_future", "/cwd/future", 60), 0, "so is one a few seconds ahead");
+    sys_unlink(path);
+    return 0;
+}
+
+# The clock `cache_get` reads can lag the one that stamps a file by a tick, so an entry
+# written just after a second begins has an mtime one second ahead. It was thrown away as
+# a future one, which failed a run of this suite now and then (1.7.4).
+fn test_cache_mtime_a_second_ahead_is_fresh(): i64 {
+    cache_init();
+    cache_put("tst_tick", "/cwd/tick", "x", 1);
+    var path = _cache_path("tst_tick", "/cwd/tick");
+    assert_eq(_set_mtime(path, clock_epoch_secs() + 1), 0, "set an mtime one second ahead");
+    _streq_or_dump(cache_get("tst_tick", "/cwd/tick", 60), "x", "an entry one second ahead is read");
+    sys_unlink(path);
+    return 0;
+}
+
+fn test_cache_expired_entry_is_a_miss(): i64 {
+    cache_init();
+    cache_put("tst_old", "/cwd/old", "x", 1);
+    var path = _cache_path("tst_old", "/cwd/old");
+    assert_eq(_set_mtime(path, clock_epoch_secs() - 30), 0, "set an old mtime");
+    _streq_or_dump(cache_get("tst_old", "/cwd/old", 60), "x", "an entry inside its TTL is read");
+    assert_eq(cache_get("tst_old", "/cwd/old", 10), 0, "one past its TTL is a miss");
     sys_unlink(path);
     return 0;
 }
@@ -3840,7 +3866,7 @@ fn test_sanitize_no_change_for_clean_input(): i64 {
 fn test_cache_roundtrip(): i64 {
     cache_init();
     cache_put("tst_rt", "/some/cwd", "hello", 5);
-    var v = cache_get("tst_rt", "/some/cwd", 1);
+    var v = cache_get("tst_rt", "/some/cwd", 60);
     assert_neq(v, 0, "cache_get returns non-null after put");
     _streq_or_dump(v, "hello", "cache roundtrip preserves bytes");
     return 0;
@@ -3851,8 +3877,8 @@ fn test_cache_per_cwd_isolation(): i64 {
     cache_init();
     cache_put("tst_iso", "/cwd/a", "AAA", 3);
     cache_put("tst_iso", "/cwd/b", "BBB", 3);
-    var va = cache_get("tst_iso", "/cwd/a", 1);
-    var vb = cache_get("tst_iso", "/cwd/b", 1);
+    var va = cache_get("tst_iso", "/cwd/a", 60);
+    var vb = cache_get("tst_iso", "/cwd/b", 60);
     _streq_or_dump(va, "AAA", "cwd a returns AAA");
     _streq_or_dump(vb, "BBB", "cwd b returns BBB");
     return 0;
@@ -3863,16 +3889,16 @@ fn test_cache_per_cwd_isolation(): i64 {
 fn test_cache_empty_value(): i64 {
     cache_init();
     cache_put("tst_empty", "/cwd/none", "", 0);
-    var v = cache_get("tst_empty", "/cwd/none", 1);
+    var v = cache_get("tst_empty", "/cwd/none", 60);
     assert_neq(v, 0, "cached empty returns non-null pointer");
-    assert_eq(strlen(v), 0, "cached empty content has length 0");
+    _streq_or_dump(v, "", "cached empty content has length 0");
     return 0;
 }
 
 # Cache miss when no entry exists.
 fn test_cache_miss_when_absent(): i64 {
     cache_init();
-    var v = cache_get("tst_miss", "/cwd/never-written", 1);
+    var v = cache_get("tst_miss", "/cwd/never-written", 60);
     assert_eq(v, 0, "missing cache entry returns 0");
     return 0;
 }
@@ -4510,6 +4536,8 @@ fn main(): i64 {
     test_cache_slot_collision_is_a_miss();
     test_cache_fifo_entry_does_not_hang();
     test_cache_future_mtime_is_a_miss();
+    test_cache_mtime_a_second_ahead_is_fresh();
+    test_cache_expired_entry_is_a_miss();
     test_cache_oversized_entry_is_a_miss();
     test_cache_failed_rename_leaves_no_temp();
     test_cache_put_survives_file_size_limit();

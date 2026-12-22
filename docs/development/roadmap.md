@@ -14,23 +14,14 @@
 
 ## Status
 
-Current release is **1.7.3**. The public API is frozen per [ADR 0007](../adr/0007-schema-freeze.md):
+Current release is **1.7.4**. The public API is frozen per [ADR 0007](../adr/0007-schema-freeze.md):
 everything below is either **additive** on a not-frozen surface, or routed through the documented
 3-step deprecation path. No item here breaks a v1 config.
 
 | Slot | Theme |
 |---|---|
-| **1.7.4** | The release ships the binary CI tested |
 | **1.8.0** | Additive config |
 | **1.x.x** | Unscheduled: gated on something outside this repo |
-
----
-
-## 1.7.4 — The release ships the binary CI tested
-
-| Item | Source |
-|---|---|
-| **SC-08: the released binary is a second build.** The build is reproducible and verified, but the release job compiles again instead of shipping the gate job's artifact. Deferred because the two-job split could not be tested without a real runner. Both CI jobs have now run on one, so only a tag push is left to test it. | [2026-11-06 audit](../audit/2026-11-06-audit.md), *Confirmed but deliberately not fixed* |
 
 ---
 

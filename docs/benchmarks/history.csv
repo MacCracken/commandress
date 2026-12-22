@@ -366,3 +366,25 @@ date,version,name,avg_ns,min_ns,max_ns,iters
 2026-12-21,1.7.3,rustup_env_render (empty walk),7834,7536,8334,10000
 2026-12-21,1.7.3,rustup_env_parse_toml,1144,1144,1144,10000
 2026-12-21,1.7.3,render_prompt (default cwd+vcs+exit),8608,8406,8839,25000
+2026-12-21,1.7.4,cli_parse (cmdit --side),770,667,858,100000
+2026-12-21,1.7.4,cwd_render,639,623,696,100000
+2026-12-21,1.7.4,exit_render(nonzero),23,23,23,1000000
+2026-12-21,1.7.4,config_default,1004,966,1053,100000
+2026-12-21,1.7.4,config_load (theme file),38336,37986,39945,1000
+2026-12-21,1.7.4,vcs_parse_render,100,98,106,1000000
+2026-12-21,1.7.4,vcs_render (cached; 1s TTL),65099,5934,1153000,100
+2026-12-21,1.7.4,cyrius_env_parse_version,42,41,47,1000000
+2026-12-21,1.7.4,cyrius_env_render (file path),6355,6203,6578,5000
+2026-12-21,1.7.4,python_env_basename,45,42,51,1000000
+2026-12-21,1.7.4,python_env_render,7714,7564,8036,10000
+2026-12-21,1.7.4,node_env_render (empty walk),8077,8002,8326,10000
+2026-12-21,1.7.4,node_env_parse_package,5882,5793,6124,10000
+2026-12-21,1.7.4,time_render (local),13622,13215,14606,2500
+2026-12-21,1.7.4,time_render (utc),443,443,443,2500
+2026-12-21,1.7.4,pin_word,213,213,213,10000
+2026-12-21,1.7.4,cap_output (8 KB to 128),1008,1008,1008,10000
+2026-12-21,1.7.4,sanitize_segment_output (128 B of text),462,462,462,10000
+2026-12-21,1.7.4,probe_run (cached),4081,3972,5741,10000
+2026-12-21,1.7.4,rustup_env_render (empty walk),7932,7870,8230,10000
+2026-12-21,1.7.4,rustup_env_parse_toml,1158,1092,1446,10000
+2026-12-21,1.7.4,render_prompt (default cwd+vcs+exit),8830,8786,9020,25000

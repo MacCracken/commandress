@@ -6,7 +6,7 @@ type: state
 
 # Documentation Health — commandress
 
-> **Last refresh**: 2026-12-21 (rows touched at 1.7.3; the last full re-inventory was the 1.2.3
+> **Last refresh**: 2026-12-21 (rows touched at 1.7.4; the last full re-inventory was the 1.2.3
 > sweep, 2026-11-06). | **Refresh cadence**: when docs are touched, update the affected row. **Scope**: this
 > repo only — the whole `docs/` tree, `adapters/README.md`, and root-level files. Stdlib
 > docs live in [cyrius](https://github.com/MacCracken/cyrius) and aren't audited here.
@@ -63,7 +63,7 @@ scripts whose header comments carry rationale.
 | File | Last touched | Status | Notes |
 |---|---|---|---|
 | `README.md` | 2026-12-21 | ✅ Fresh | Status line, layout tree, roadmap pointers. `cwd`'s source names `$PWD` on agnos at 1.6.0. Platforms at 1.7.0. Deps at 1.7.2: the stdlib's `chrono_tz`, and two source deps. |
-| `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.3. |
+| `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.4. |
 | `CLAUDE.md` | 2026-08-26 | 🔵 Evergreen | Process + rules. |
 | `adapters/README.md` | 2026-11-06 | ✅ Fresh | Security section rewritten around the reference rule (ADR 0011). |
 
@@ -71,8 +71,8 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.7.3. Gained *Hosts* at 1.7.0. The bench table is the 1.7.3 Linux run. |
-| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`. A seventh, the darshini swap, shipped in 1.7.2 itself. Every gate was re-checked on 2026-12-21. The 1.7.3 slot shipped at 1.7.3. |
+| `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.7.4. Gained *Hosts* at 1.7.0. The bench table is the 1.7.4 Linux run. |
+| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`. A seventh, the darshini swap, shipped in 1.7.2 itself. Every gate was re-checked on 2026-12-21. The 1.7.3 and 1.7.4 slots shipped. |
 
 ### `docs/adr/` — 18 records
 
@@ -115,7 +115,7 @@ scripts whose header comments carry rationale.
 |---|---|---|---|
 | `2026-05-18-audit.md` | 2026-05-18 | 📦 Archived | Dated snapshot (F-1…F-12). Never edit. |
 | `2026-08-26-audit.md` | 2026-08-26 | 📦 Archived | Dated snapshot. Never edit. Corrected by the next row. |
-| `2026-11-06-audit.md` | 2026-11-06 | ✅ Fresh | 1.2.3 sweep — 2 HIGH / 6 MEDIUM / 20 LOW / 5 INFO, plus *Verified clean*, *Confirmed but deliberately not fixed*, *Known gaps*. D-05 and D-06 annotated at 1.5.3. The `PATH` lookup note annotated at 1.7.0. Four known gaps and the `cache_put` row annotated at 1.7.2. The invisible-character gap annotated as fixed at 1.7.3. |
+| `2026-11-06-audit.md` | 2026-11-06 | ✅ Fresh | 1.2.3 sweep — 2 HIGH / 6 MEDIUM / 20 LOW / 5 INFO, plus *Verified clean*, *Confirmed but deliberately not fixed*, *Known gaps*. D-05 and D-06 annotated at 1.5.3. The `PATH` lookup note annotated at 1.7.0. Four known gaps and the `cache_put` row annotated at 1.7.2. The invisible-character gap annotated as fixed at 1.7.3. SC-04 and SC-08 annotated at 1.7.4. |
 | `2026-12-21-audit.md` | 2026-12-21 | ✅ Fresh | 1.7.3, scoped to the bayan 1.11.7 move and the filter's hidden set: 3 LOW and 1 INFO fixed or made explicit, one optimization, one gap left on purpose. |
 
 ### `docs/guides/`

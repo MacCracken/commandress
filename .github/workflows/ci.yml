@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
   workflow_call:
+    outputs:
+      cmdrs-sha256:
+        description: SHA-256 of the x86_64 Linux binary the gates ran, as compiled
+        value: ${{ jobs.build-and-test.outputs.sha256 }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,6 +23,8 @@ jobs:
   build-and-test:
     name: Build & Test
     runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
     steps:
       # Pinned by commit SHA, because a tag can be moved. `persist-credentials: false`
       # keeps the token out of .git/config, where every later step could read it.
@@ -39,9 +45,15 @@ jobs:
         # Binary is `cmdrs` (short for commandress), set via [build].output
         # in cyrius.cyml. We pass it explicitly here because the repo name
         # ("commandress") differs from the binary name.
+        #
+        # The digest is taken here, before any gate runs, and a later step cannot change
+        # a step's output. The release checks the binary it publishes against it.
+        id: build
         run: |
           mkdir -p build
           cyrius build src/main.cyr build/cmdrs
+          digest="$(sha256sum build/cmdrs)"
+          echo "sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
 
       - name: Test
         # Explicit .tcyr path (matches darshana + patra + mihi/iam/chakshu) —
@@ -93,6 +105,25 @@ jobs:
         run: |
           set -o pipefail
           CYRIUS_DCE=1 cyrius bench tests/commandress.bcyr | scripts/bench-gate.sh
+
+      # Last, so only a binary that passed every gate above is uploaded. The release
+      # publishes this file rather than compiling again (audit 2026-11-06, SC-08). It runs
+      # on every push, not only on a tag, so a break here shows before a release needs it.
+      - name: Check that the gates ran the binary as compiled
+        env:
+          SHA256: ${{ steps.build.outputs.sha256 }}
+        run: echo "$SHA256  build/cmdrs" | sha256sum --check --strict
+
+      - name: Upload the tested binary
+        # A week, because a macOS runner can take hours and a failed release can be re-run
+        # later. `overwrite` is for a re-run of the whole workflow, which uploads again.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: cmdrs-x86_64-linux
+          path: build/cmdrs
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
   # macOS is a host target (ADR 0018), and nothing in the Linux job can see it break. The
   # lock check and the agnos build are not repeated: neither answer depends on the host,

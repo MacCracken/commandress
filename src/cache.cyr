@@ -206,7 +206,13 @@ fn _cache_read_entry(fd, cwd, ttl_secs): i64 {
     # the file. Reachable without an attacker: any backwards clock step (NTP
     # correction, suspend/resume, a VM restored from a snapshot) leaves entries
     # written "in the future" pinned. Treat a future mtime as a miss.
-    if (mtime_sec > now_sec) { return 0; }
+    #
+    # One second ahead is not the future (1.7.4). Since cyrius 6.7.22 `clock_epoch_secs`
+    # reads the coarse clock, up to a tick behind, and a kernel from 6.13 on can stamp the
+    # file with the exact one. So for a tick after each second begins, an entry just
+    # written looked a second ahead, and was thrown away. A step that small expires it a
+    # second late at most.
+    if (mtime_sec > now_sec + 1) { return 0; }
     if (now_sec - mtime_sec > ttl_secs) { return 0; }
 
     var file_size = load64(&stbuf + STAT_SIZE);

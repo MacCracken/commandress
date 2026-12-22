@@ -6,6 +6,53 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-21
+
+A release publishes the binary CI tested, not a second build of the same source. A cache entry written just after a
+second begins is no longer thrown away, which had been failing the test suite now and then.
+
+### Security
+
+- **The release job no longer compiles, or runs an installer** (audit 2026-11-06, SC-08). It downloads the binary the
+  Linux CI job built and put through every gate, and publishes that. So the one job that holds a write token now runs
+  only three pinned actions, the check that the tag is `VERSION`, and one script of this repo.
+- **The digest does not travel with the binary.** CI records the SHA-256 right after it compiles, before any gate runs,
+  and passes it to the release as a job output. CI checks that the gates left the file as it was before it uploads it,
+  and the new `scripts/release-assets.sh` checks the download against the digest before it writes `SHA256SUMS`. A
+  checksum inside the artifact would only have compared the artifact with itself.
+- Release assets keep their names, `cmdrs` and `SHA256SUMS`, and are now listed one by one rather than as `build/*`.
+
+### Fixed
+
+- **A cache entry written just after a second began was thrown away.** Since cyrius 6.7.22, which came in with 1.7.0,
+  `clock_epoch_secs` reads the kernel's coarse clock, up to a tick behind. A Linux kernel from 6.13 on can stamp a file
+  with the exact one. For that tick a fresh entry looked a second ahead, and the rule that a future mtime is a miss
+  (audit 2026-08-26, A-12) refused it. One second ahead is now read, and two or more is still a miss, so a clock step
+  still cannot pin an entry. On a prompt this cost one more `sit status` at worst. In the suite it was a crash:
+  a test took the length of the missing value, so a run died with SIGSEGV and no verdict.
+
+### Tests
+
+- 1,093 assertions across 311 tests, from 1,086 across 309.
+- An entry one second ahead is read, one ten seconds ahead is not, and one past its TTL is a miss, which nothing had
+  checked. Three mutants, the A-12 rule removed, a minute of slack and the TTL rule removed, are each caught.
+- Storing and reading back through the first 12 ms of five seconds, in a loop, lost 230 of 2,560 entries on 1.7.3 and
+  loses none of 2,476 now.
+- Cache tests that are not about expiry use a 60 s TTL, so a stalled host cannot expire their entry, and a missing value
+  fails its assertion rather than the run.
+- The handoff was rehearsed from the workflows' own `run:` blocks, with the artifact zipped and its permissions lost.
+  It stops, with nothing published, when the artifact is altered or holds an extra file, when the digest is missing,
+  when a gate changes the binary, and when the tag is not `VERSION`. It has not run on GitHub yet.
+
+### CI
+
+- The Linux job uploads the tested binary on every push, kept for a week, so the upload is exercised before a release
+  needs it. `actions/upload-artifact` 7.0.2 and `actions/download-artifact` 8.0.2 are pinned by commit.
+
+### Documentation
+
+- SC-08 and SC-04 are annotated in the 2026-11-06 audit. `roadmap.md`: the 1.7.4 slot is done, and 1.8.0 is next.
+
 ## [1.7.3] - 2026-12-21
 
 The prompt no longer paints characters that reorder or hide text, and bayan moves to 1.11.7, which reads a
