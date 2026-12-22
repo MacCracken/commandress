@@ -355,6 +355,30 @@ fn test_config_at_cap_still_loads(): i64 {
     return 0;
 }
 
+# Audit 2026-11-06, known gaps. An editor that saves a UTF-8 BOM put it in front of the
+# first table's header, so the whole `[[prompt]]` was lost and the prompt fell back to
+# the defaults, with no warning.
+fn test_config_leading_bom_is_skipped(): i64 {
+    var content = "\xef\xbb\xbf[[prompt]]\nsegments = [\"exit\"]\ntrailer = \"B> \"\n[[segments.exit]]\nhide_zero = false\n";
+    var path = _write_test_config("bom", content);
+    var c = config_load(path);
+    _streq_or_dump(cfg_trailer(c), "B> ", "the first table after a BOM is read");
+    assert_eq(vec_len(cfg_segments(c)), 1, "its segments are read too");
+    assert_eq(cfg_exit_hide_zero(c), 0, "and the tables after it");
+    sys_unlink(path);
+
+    # A file that is only a BOM is an empty config.
+    path = _write_test_config("bomonly", "\xef\xbb\xbf");
+    _streq_or_dump(cfg_trailer(config_load(path)), " $ ", "a BOM alone gives the defaults");
+    sys_unlink(path);
+
+    # Only the three bytes of a BOM are skipped, and only at the start.
+    path = _write_test_config("bomhalf", "\xef\xbb[[prompt]]\ntrailer = \"H> \"\n");
+    _streq_or_dump(cfg_trailer(config_load(path)), " $ ", "two bytes of a BOM are not skipped");
+    sys_unlink(path);
+    return 0;
+}
+
 # 1.2.2: the key was a 32-bit djb2, where these two sibling names always collide
 # (33 * 'a' + 'z' == 33 * 'b' + 'Y') and one directory showed the other's branch.
 fn test_cache_key_separates_djb2_collisions(): i64 {
@@ -4324,6 +4348,7 @@ fn main(): i64 {
     test_thp_opt_out();
     test_config_over_cap_falls_back_to_defaults();
     test_config_at_cap_still_loads();
+    test_config_leading_bom_is_skipped();
     test_cache_key_separates_djb2_collisions();
     test_cache_key_is_fnv1a64();
     test_config_vcs_budget_ms();

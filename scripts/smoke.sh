@@ -313,6 +313,12 @@ got="$(AGNOSHI_LAST_EXIT=3 "$bin" 2>&1)"
 got="$(AGNOSHI_LAST_EXIT=3 "$bin" --side=right 2>&1)"
 [[ "$got" == '[3]' ]] || fail "the right prompt with a leader set gave: $(printf '%q' "$got")"
 
+# A config saved with a UTF-8 BOM keeps its first table. It used to fall back to the
+# defaults (audit 2026-11-06, known gaps).
+printf '\357\273\277[[prompt]]\nsegments = ["exit"]\ntrailer = "B> "\n[[segments.exit]]\nfg = "default"\nhide_zero = false\n' > .commandress
+got="$(AGNOSHI_LAST_EXIT=0 "$bin" 2>&1)"
+[[ "$got" == '[0]B> ' ]] || fail "a config with a BOM gave: $(printf '%q' "$got")"
+
 # A good flag after a bad one still counts, and the error stays on stderr (audit
 # 2026-11-06, D-05). The left prompt has a trailer here and the right prompt does not.
 printf '[[prompt]]\nsegments = ["exit"]\nright_segments = ["exit"]\ntrailer = "> "\nseparator = ""\n[[segments.exit]]\nhide_zero = false\n' > .commandress

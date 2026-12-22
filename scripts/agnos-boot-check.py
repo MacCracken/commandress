@@ -116,7 +116,7 @@ shutil.rmtree(WORK, ignore_errors=True)
 os.makedirs(WORK)
 CMDRS = os.path.join(WORK, "cmdrs")
 build_agnos(REPO, CMDRS)
-GETCWD = "    var n = syscall(113, buf, cap, 0, 0);\n"
+GETCWD = "    var n = sys_getcwd(buf, cap);\n"
 NOCWD = mutant("nocwd", "src/pathlookup.cyr", GETCWD, "    return 0;\n" + GETCWD)
 KERNELONLY = mutant("kernelonly", "src/pathlookup.cyr",
                     '    return cwd_from_pwd(getenv("PWD"), buf, cap);\n', "    return 0;\n")

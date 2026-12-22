@@ -63,6 +63,7 @@ So the stall does not exist on agnos.
 - **Positive** — `read_regular_file` and `read_pin_file` mean the same thing on both targets.
 - **Negative** — On a kernel before 1.57.18, a `$PWD` that agnsh did not write, such as one with a trailing slash from another launcher, renders the cwd-based segments empty. Normalizing it would mean trusting more of the environment.
 - **Negative** — `getcwd`#113 is a raw syscall number in this repo until the cyrius agnos peer wraps it. The number is frozen in agnos's ABI.
+  > **Update 2026-12-21** (annotation, not a revision): since 1.7.2 `cmdrs_getcwd` calls the stdlib's `sys_getcwd`, which cyrius 6.7.22 added. It asks the kernel's version once and never hands #113 to a kernel before 1.57.18, which still gets `$PWD`. Booted on agnos 1.58.2 under agnsh 2.2.0: `scripts/agnos-boot-check.py`, 30 of 30.
 - **Negative** — A pin behind more than 8 links renders empty on agnos, where Linux would show it.
 - **Negative** — On agnos a symlinked pin costs a `readlink` per link and two opens. A plain file costs what it did.
 - **Neutral** — The name rule needs agnos 1.56.53, which added `AO_NOFOLLOW` and `lstat`. On an older kernel the first open would follow a link unchecked. agnsh 2.2.0, the shell that exports `$PWD`, is tested on 1.57.14 and later, and the agnos peer of cyrius 6.7.18 already assumes 1.57.x calls.

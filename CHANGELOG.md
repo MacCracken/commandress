@@ -6,13 +6,59 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-21
+
+A config saved with a UTF-8 BOM keeps its first table, and on agnos the working directory comes through the stdlib's
+`sys_getcwd`. The roadmap holds open work only, in release slots.
+
+### Fixed
+
+- **A UTF-8 BOM at the start of `~/.commandress` is skipped.** It sat in front of the first table's header, so that
+  whole table was lost with no warning. An editor that saves one cost the user their `[[prompt]]`, and the prompt fell
+  back to the defaults. Only the three bytes `EF BB BF` are skipped, and only at the start. From the 2026-11-06 audit's
+  known gaps.
+
+### Changed
+
+- **agnos: `cmdrs_getcwd` calls the stdlib's `sys_getcwd`**, which cyrius 6.7.22 added, in place of the raw
+  `getcwd`#113. The wrapper asks the kernel's version once (#114) and never hands #113 to a kernel before 1.57.18,
+  which still gets `$PWD`. Booted on agnos 1.58.2 under agnsh 2.2.0 with `scripts/agnos-boot-check.py`: 30 of 30
+  checks, the two controls that must fail included. agnos had not been booted since 1.6.0.
+
+### Performance
+
+On the x86_64 Linux host. No measurable cost:
+
+| | 1.7.1 | 1.7.2 |
+|---|---|---|
+| Cold start, no config | 816 µs, 842 µs | 799 µs, 819 µs |
+| Cold start, the `commandress` theme | 1,100 µs, 1,105 µs | 1,089 µs, 1,087 µs |
+| `render_prompt`, lowest min | 10.93 µs | 11.10 µs |
+| Binary, x86_64 Linux | 159,592 B | 159,592 B |
+
+Cold starts are medians of 1,500 interleaved runs, in two passes with the order swapped. A perl harness forked each run,
+and its own fork is in the figure, so compare these only with each other: `smoke.sh`'s best of 21 is 405 to 408 µs at
+1.7.2. `render_prompt` is the lowest min of 9 alternating bench runs each, at equal path depth, and its code did not
+change. This host's bench was bimodal that day, at about 12 and 18.5 µs, and both releases showed both modes. The run
+recorded in `history.csv`, from the repo's own path, is 9.43 µs. 1.7.1's own entry was measured on a Mac.
+
 ### Tests
 
-- `scripts/smoke.sh` checks the `cyrius_env` fallback with the real `cyrius`, not a shell script standing in for it.
-  The fallback's budget is a fixed 5 ms, and on a GitHub Mac `/bin/sh` starts bash, so the stand-in missed it on all
-  20 tries and failed 1.7.1's release gate. The same check passed in 1.7.0's run, so it was a race. The real toolchain
-  is native and the build has already run it, and the check now also covers the parser on what `cyrius --version`
-  really prints. The smoke test therefore needs `cyrius` on PATH, as the build does.
+- 1,063 assertions across 304 tests, from 1,058 across 303.
+- `test_config_leading_bom_is_skipped`: a BOM in front of `[[prompt]]`, a BOM alone, and two bytes of one. Its first
+  two assertions fail on 1.7.1. `scripts/smoke.sh` checks the same on the shipped binary, and fails without the fix.
+
+### Documentation
+
+- `roadmap.md` holds open work only. The v1.0 archive is gone. So is the `cyrius deps --locked` item: on cyrius 6.7.24
+  a stale pin exits 1. The rest is in slots: 1.7.3 for untrusted input, 1.7.4 for SC-08, 1.8.0 for additive config and
+  1.x.x for gates outside this repo. Six items it had not carried came from the audit, the ADRs and `cyrius.cyml`: the
+  bayan move, invisible and bidi characters, SC-08, `budget_ms` on `cyrius_env`, a config under `$XDG_CONFIG_HOME`,
+  and `vcs` ahead/behind counts. Dropping darshini for the stdlib's `chrono_tz` is a seventh, prototyped and passing.
+- The 2026-11-06 audit is annotated where it went out of date: CI has run on real runners, `--aarch64` builds, agnos
+  renders the cwd, and `cache_put` uses the stdlib's names. Architecture 003 and ADR 0017 are annotated for
+  `--locked` and `sys_getcwd`.
+- `src/segments/vcs.cyr` said a detached HEAD renders empty. `sit` 1.13.5 prints `On branch (detached)`, which renders.
 
 ## [1.7.1] - 2026-12-21
 
@@ -54,6 +100,12 @@ other. No x86_64 or agnos figures were taken for this release.
 - `scripts/smoke.sh` checks `leader` on the shipped binary, on both sides, with nothing on stderr.
 - `scripts/adapter-check.sh` checks that its newline survives `$(cmdrs)` in the zsh and bash adapters.
 - Six broken copies of the tree, each undoing one part of `leader`, all fail the suite or the smoke test.
+- `scripts/smoke.sh` checks the `cyrius_env` fallback with the real `cyrius`, not a shell script standing in for it.
+  The fallback's budget is a fixed 5 ms, and on a GitHub Mac `/bin/sh` starts bash, so the stand-in missed it on all
+  20 tries, and this tag's first release run failed. The same check passed in 1.7.0's run, so it was a race. The real
+  toolchain is native and the build has already run it, and the check now also covers the parser on what
+  `cyrius --version` really prints. The smoke test therefore needs `cyrius` on PATH, as the build does. With it, CI
+  and the release gate passed on macOS.
 
 ## [1.7.0] - 2026-12-20
 

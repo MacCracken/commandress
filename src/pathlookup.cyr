@@ -59,8 +59,10 @@ fn cwd_from_pwd(pwd, buf, cap): i64 {
 # Shared current-working-directory fetch, returning the length with its NUL, as getcwd(2)
 # does, or 0 or less. Linux uses getcwd(2). macOS has no such syscall, and the stdlib's
 # `sys_getcwd` asks fcntl(F_GETPATH) about `.` there. agnos has had a per-process working
-# directory since 1.57.18, read by getcwd#113, which answers the length WITHOUT the NUL. It
-# is still called raw: cyrius 6.7.22 wraps it, and moving to the wrapper needs a boot test.
+# directory since 1.57.18, read by getcwd#113 through the stdlib's `sys_getcwd`, which
+# answers the length WITHOUT the NUL. The wrapper asks the kernel's version once (#114) and
+# answers -38 on a kernel before 1.57.18, so an older kernel is never handed #113. Until
+# 1.7.2 this was the raw call. A boot run on agnos covers the move.
 # A spawned child's directory is seeded from a valid `PWD=` in its environment, which agnsh
 # 2.2.0 exports. A kernel before 1.57.18 cannot answer, and there `$PWD` is the only source,
 # taken in the shape agnsh gives it. A kernel answer of the wrong shape is refused, not
@@ -71,7 +73,7 @@ fn cwd_from_pwd(pwd, buf, cap): i64 {
 # (src/fslookup.cyr). ADR 0017.
 fn cmdrs_getcwd(buf, cap): i64 {
     #ifdef CYRIUS_TARGET_AGNOS
-    var n = syscall(113, buf, cap, 0, 0);
+    var n = sys_getcwd(buf, cap);
     if (n > 0) {
         if (n >= cap) { return 0; }
         if (cwd_shape_ok(buf, n) == 0) { return 0; }

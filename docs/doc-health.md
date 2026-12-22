@@ -6,7 +6,7 @@ type: state
 
 # Documentation Health — commandress
 
-> **Last refresh**: 2026-12-21 (rows touched at 1.7.1; the last full re-inventory was the 1.2.3
+> **Last refresh**: 2026-12-21 (rows touched at 1.7.2; the last full re-inventory was the 1.2.3
 > sweep, 2026-11-06). | **Refresh cadence**: when docs are touched, update the affected row. **Scope**: this
 > repo only — the whole `docs/` tree, `adapters/README.md`, and root-level files. Stdlib
 > docs live in [cyrius](https://github.com/MacCracken/cyrius) and aren't audited here.
@@ -63,7 +63,7 @@ scripts whose header comments carry rationale.
 | File | Last touched | Status | Notes |
 |---|---|---|---|
 | `README.md` | 2026-12-21 | ✅ Fresh | Status line, layout tree, roadmap pointers. `cwd`'s source names `$PWD` on agnos at 1.6.0. Platforms at 1.7.0. |
-| `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.1. |
+| `CHANGELOG.md` | 2026-12-21 | ✅ Fresh | **Source of truth per CLAUDE.md.** Through 1.7.2. |
 | `CLAUDE.md` | 2026-08-26 | 🔵 Evergreen | Process + rules. |
 | `adapters/README.md` | 2026-11-06 | ✅ Fresh | Security section rewritten around the reference rule (ADR 0011). |
 
@@ -71,8 +71,8 @@ scripts whose header comments carry rationale.
 
 | File | Last touched | Status | Notes |
 |---|---|---|---|
-| `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.7.1. Gained *Hosts*. |
-| `roadmap.md` | 2026-12-21 | ✅ Fresh | The 1.2.3, 1.3.x, 1.4.x and 1.5.x slots moved to the CHANGELOG. New item at 1.x.x, pinned to ADR 0015. The two cmdit rows closed at 1.5.3. The agnoshi row's commandress change shipped at 1.6.0, and the gates were re-checked. |
+| `state.md` | 2026-12-21 | ✅ Fresh | **Rotates every release.** Through 1.7.2. Gained *Hosts* at 1.7.0. The bench table is the 1.7.2 Linux run. |
+| `roadmap.md` | 2026-12-21 | ✅ Fresh | Rewritten at 1.7.2 to hold open work only: the v1.0 archive and the closed `--locked` gate are gone, and the open items are in slots 1.7.3, 1.7.4, 1.8.0 and 1.x.x. Seven items it had not carried came from the audit, the ADRs, `cyrius.cyml` and a prototype. Every gate was re-checked on 2026-12-21. |
 
 ### `docs/adr/` — 18 records
 
@@ -95,7 +95,7 @@ scripts whose header comments carry rationale.
 | `0014-version-probes-never-see-the-repo.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.4.1. Why the roadmap's plan could not be built as written. |
 | `0015-pins-keep-their-name-and-shape.md` | 2026-11-10 | ✅ Fresh | Accepted at 1.5.0. Why the audit's shape rule could not close T-05 alone. Annotated at 1.5.2, and at 1.6.0, where ADR 0017 supersedes its agnos bullet. |
 | `0016-local-time-through-darshini.md` | 2026-11-06 | ✅ Fresh | Accepted at 1.5.1. Why the clock is local by default, and why the zone code is pinned, not written here. |
-| `0017-agnos-working-directory.md` | 2026-11-10 | ✅ Fresh | Accepted at 1.6.0. Why agnos asks the kernel's `getcwd`#113 and falls back to agnsh's `$PWD`, and how the name rule holds there with no `/proc`. |
+| `0017-agnos-working-directory.md` | 2026-12-21 | ✅ Fresh | Accepted at 1.6.0. Why agnos asks the kernel's `getcwd`#113 and falls back to agnsh's `$PWD`, and how the name rule holds there with no `/proc`. Annotated at 1.7.2 for `sys_getcwd`. |
 | `0018-macos-is-a-host-target.md` | 2026-12-20 | ✅ Fresh | Accepted at 1.7.0. Why macOS is supported, why the watchdog is poll everywhere, and what stays guarded. |
 | `template.md` | 2026-05-15 | 🔵 Evergreen | Refresh only if the ADR shape changes. |
 
@@ -106,7 +106,7 @@ scripts whose header comments carry rationale.
 | `README.md` | 2026-08-26 | 🟢 Current | Index; 3 entries. |
 | `001-prompt-render-budget.md` | 2026-11-06 | ✅ Fresh | Now says which CI step sees a real cold start. |
 | `002-shellout-watchdog.md` | 2026-12-20 | ✅ Fresh | "Nothing after the loop may block", with the third way that was got wrong. "Where the child runs" at 1.4.1. Poll, not epoll, at 1.7.0. |
-| `003-cyrius-lock-shape.md` | 2026-11-06 | ✅ Fresh | New § 5: what each guard catches, with the measured misses. |
+| `003-cyrius-lock-shape.md` | 2026-12-21 | ✅ Fresh | New § 5: what each guard catches, with the measured misses. § 3 annotated at 1.7.2: `--locked` now fails on a stale pin. |
 
 ### `docs/audit/`
 
@@ -114,7 +114,7 @@ scripts whose header comments carry rationale.
 |---|---|---|---|
 | `2026-05-18-audit.md` | 2026-05-18 | 📦 Archived | Dated snapshot (F-1…F-12). Never edit. |
 | `2026-08-26-audit.md` | 2026-08-26 | 📦 Archived | Dated snapshot. Never edit. Corrected by the next row. |
-| `2026-12-20-audit.md` | 2026-11-06 | ✅ Fresh | 1.2.3 sweep — 2 HIGH / 6 MEDIUM / 20 LOW / 5 INFO, plus *Verified clean*, *Confirmed but deliberately not fixed*, *Known gaps*. D-05 and D-06 annotated at 1.5.3. The `PATH` lookup note annotated at 1.7.0. |
+| `2026-11-06-audit.md` | 2026-11-06 | ✅ Fresh | 1.2.3 sweep — 2 HIGH / 6 MEDIUM / 20 LOW / 5 INFO, plus *Verified clean*, *Confirmed but deliberately not fixed*, *Known gaps*. D-05 and D-06 annotated at 1.5.3. The `PATH` lookup note annotated at 1.7.0. Four known gaps and the `cache_put` row annotated at 1.7.2. |
 
 ### `docs/guides/`
 

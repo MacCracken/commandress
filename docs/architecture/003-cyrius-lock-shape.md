@@ -74,6 +74,11 @@ Later `cyrius deps` runs keep both lines. The stale line is noise rather than a 
 because the file hashes still describe what is compiled, but it does make the lock wrong.
 `cyrius deps --locked` prints a `note:` calling this "fail-closed" and then exits 0.
 
+> **Update 2026-12-21** (annotation, not a revision): no longer true on cyrius 6.7.24. With the manifest
+> moved to bayan 1.11.7 and `lib/` and the lock left at 1.11.1, it prints the same `note:`, names 7
+> differences between what the tags resolve and what is committed, and exits 1. `scripts/lock-check.sh`
+> still regenerates and compares, because section 5's other misses do not depend on this.
+
 ## 4. From cyrius 6.7.6 a `path` override cannot win
 
 Cyrius 6.7.6 made manifests git-first, so section 2 describes older pins only. Measured on 6.7.18

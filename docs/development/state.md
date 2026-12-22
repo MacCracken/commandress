@@ -5,7 +5,9 @@
 
 ## Version
 
-**1.7.1** — 2026-12-21. **`[[prompt]] leader`**: text painted before the first left segment, so `"\n"` puts a blank line above the prompt. Additive and empty by default, so nothing changes without it. No measurable cost.
+**1.7.2** — 2026-12-21. **A config saved with a UTF-8 BOM keeps its first table**, where it lost it with no warning. On agnos `cmdrs_getcwd` calls the stdlib's `sys_getcwd`, booted on agnos 1.58.2: 30 of 30. The roadmap holds open work only, in release slots.
+
+**1.7.1** — 2026-12-21. Prior: **`[[prompt]] leader`**: text painted before the first left segment, so `"\n"` puts a blank line above the prompt. Additive and empty by default, so nothing changes without it. No measurable cost.
 
 **1.7.0** — 2026-12-20. Prior: **macOS on Apple Silicon is a supported host** ([ADR 0018](../adr/0018-macos-is-a-host-target.md)), and the toolchain moves to cyrius 6.7.24. Raw syscalls, `struct stat` offsets and open flags became the stdlib's names, the shellout watchdog waits with `poll(2)` on every host, and ADR 0015's name rule asks `fcntl(F_GETPATH)` on macOS. Tools are found with the stdlib's `path_which`, which retires `find_in_path`. CI has a macOS job. No schema or output change.
 
@@ -45,8 +47,9 @@ Structured shell prompt renderer for [agnoshi](https://github.com/MacCracken/agn
 |---|---|
 | x86_64 Linux | Primary. CI, and the released binary |
 | arm64 macOS | Supported since 1.7.0. CI, built from source. Run on macOS 27.2.1 |
-| x86_64 agnos | `cyrius build --agnos`, compiled in CI. Last booted at 1.6.0 |
-| Intel macOS, arm64 Linux | Not tried |
+| x86_64 agnos | `cyrius build --agnos`, compiled in CI. Booted at 1.7.2 on agnos 1.58.2 |
+| arm64 Linux | `cyrius build --aarch64` succeeds on cyrius 6.7.24. Not run |
+| Intel macOS | Not tried |
 
 ## Source
 
@@ -77,7 +80,8 @@ Structured shell prompt renderer for [agnoshi](https://github.com/MacCracken/agn
 ## Binary
 
 - `cmdrs` (output in `build/cmdrs` after `cyrius build`)
-- 1.7.1 on arm64 macOS: **526,192 B**, the same as 1.7.0. x86_64 and `--agnos` were not measured.
+- 1.7.2: **159,592 B** on Cyrius 6.7.24, x86_64, the same as 1.7.1 there. `--agnos`: **155,312 B**, booted.
+- Prior: 1.7.1 on arm64 macOS: **526,192 B**, the same as 1.7.0. x86_64 and `--agnos` were not measured.
 - Prior: 1.7.0 on arm64 macOS: **526,192 B** on Cyrius 6.7.24. 284,988 B of that is unreachable code, which the compiler blanks but does not yet remove on arm64 macOS. The x86_64 and `--agnos` sizes at 1.7.0 have not been measured.
 - 1.6.0: **221,104 B** on Cyrius 6.7.18, x86_64, up from 221,096 B at 1.5.3 by **+8 B** (text +112 B): the `_fd_is_regular` split. The rest of 1.6.0 is agnos-only: adding an unreachable function leaves this binary byte-identical.
 - Prior: **221,096 B** on Cyrius 6.7.18, x86_64, up from 216,616 B at 1.5.2 by **+4,480 B (+2.1 %)**: cmdit 1.5.1, all of it the pin.
@@ -99,42 +103,42 @@ Structured shell prompt renderer for [agnoshi](https://github.com/MacCracken/agn
 
 ## Benchmarks
 
-Captured 2026-11-10 at 1.6.0 on the dev host (Linux 7.2.14-arch1-1, x86_64). The bench harness subtracts a measured timer floor (~1.2 µs per clock read) from every sample. Since 6.6.x it prints the mean as `min` and `max` when a row cannot resolve them, which is why `pin_word` reads `min=max` below. `vcs_render` includes one cold batch here: see *In-flight work*.
+Captured 2026-12-21 at 1.7.2 on the dev host (Linux 7.3.9-arch1-1, x86_64), from the repo's own path. Alternating runs from a scratch path showed this host's bench bimodal that day, `render_prompt` at about 12 or 18.5 µs, for 1.7.1 and 1.7.2 alike. The bench harness subtracts a measured timer floor (~1.2 µs per clock read) from every sample. Since 6.6.x it prints the mean as `min` and `max` when a row cannot resolve them, which is why `pin_word` reads `min=max` below. `vcs_render` includes one cold batch here: see *In-flight work*.
 
 | Operation | Avg | Min | Max |
 |---|---|---|---|
-| **`cli_parse` (cmdit `--side`)** | **970 ns** | **926 ns** | **1.084 µs** |
-| `cwd_render` | 678 ns | 665 ns | 722 ns |
-| `exit_render(nonzero)` | 35 ns | 34 ns | 47 ns |
-| `config_default` | 2.910 µs | 2.826 µs | 3.439 µs |
-| **`config_load` (largest theme)** | **63.486 µs** | **62.535 µs** | **67.318 µs** |
-| `vcs_parse_render` (pure parser) | 178 ns | 175 ns | 184 ns |
-| **`vcs_render` (cached, 1s TTL)** | **67.327 µs** | **5.946 µs** | **1.190 ms** |
-| `cyrius_env_parse_version` (pure parser) | 72 ns | 69 ns | 86 ns |
-| `cyrius_env_render` (file path, no shellout) | 6.533 µs | 6.351 µs | 7.010 µs |
-| `python_env_basename` (pure parser) | 94 ns | 92 ns | 102 ns |
-| `python_env_render` (empty walk) | 9.290 µs | 9.138 µs | 9.606 µs |
-| `node_env_render` (empty walk) | 8.069 µs | 7.987 µs | 8.419 µs |
-| `node_env_parse_package` (pure parser) | 8.039 µs | 7.853 µs | 9.063 µs |
-| `time_render` (local, zone read each call) | 21.217 µs | 20.789 µs | 22.505 µs |
-| `time_render` (`utc = true`) | 1.584 µs | 1.584 µs | 1.584 µs |
-| `pin_word` | 563 ns | 563 ns | 563 ns |
-| `cap_output` (8 KB to 128) | 2.502 µs | 2.425 µs | 2.743 µs |
-| `probe_run` (cached) | 5.041 µs | 4.956 µs | 6.132 µs |
-| `rustup_env_render` (empty walk) | 8.080 µs | 7.897 µs | 8.412 µs |
-| `rustup_env_parse_toml` (pure parser) | 1.894 µs | 1.797 µs | 2.173 µs |
-| `render_prompt (default cwd+vcs+exit)` | 10.077 µs | 9.967 µs | 10.280 µs |
+| **`cli_parse` (cmdit `--side`)** | **848 ns** | **743 ns** | **1.142 µs** |
+| `cwd_render` | 694 ns | 671 ns | 742 ns |
+| `exit_render(nonzero)` | 25 ns | 25 ns | 25 ns |
+| `config_default` | 1.071 µs | 1.010 µs | 1.504 µs |
+| **`config_load` (largest theme)** | **41.221 µs** | **39.891 µs** | **48.823 µs** |
+| `vcs_parse_render` (pure parser) | 107 ns | 103 ns | 136 ns |
+| **`vcs_render` (cached, 1s TTL)** | **63.480 µs** | **6.190 µs** | **1.140 ms** |
+| `cyrius_env_parse_version` (pure parser) | 47 ns | 44 ns | 82 ns |
+| `cyrius_env_render` (file path, no shellout) | 7.092 µs | 6.624 µs | 9.529 µs |
+| `python_env_basename` (pure parser) | 56 ns | 52 ns | 123 ns |
+| `python_env_render` (empty walk) | 8.062 µs | 7.993 µs | 8.164 µs |
+| `node_env_render` (empty walk) | 8.571 µs | 8.471 µs | 8.872 µs |
+| `node_env_parse_package` (pure parser) | 5.230 µs | 5.130 µs | 5.520 µs |
+| `time_render` (local, zone read each call) | 16.701 µs | 16.210 µs | 17.828 µs |
+| `time_render` (`utc = true`) | 468 ns | 468 ns | 468 ns |
+| `pin_word` | 233 ns | 233 ns | 233 ns |
+| `cap_output` (8 KB to 128) | 1.077 µs | 1.077 µs | 1.077 µs |
+| `probe_run` (cached) | 4.284 µs | 4.157 µs | 5.056 µs |
+| `rustup_env_render` (empty walk) | 8.431 µs | 8.256 µs | 8.991 µs |
+| `rustup_env_parse_toml` (pure parser) | 1.237 µs | 1.237 µs | 1.237 µs |
+| `render_prompt (default cwd+vcs+exit)` | 9.433 µs | 9.256 µs | 10.664 µs |
 
 **Real cold start** on this host, THP `always`: **275 µs** with no config and **492 µs** with the largest theme at 1.6.0, medians of 4,000 runs (289, 502 and 323 µs with `time` reading a zone at 1.5.1, by best-of runs), against the 5 ms budget, which `scripts/smoke.sh` enforces. Budget: 5 ms cold start total ([`architecture/001-prompt-render-budget.md`](../architecture/001-prompt-render-budget.md)). **M6 headline**: `vcs_render` **4.6 ms → ~9 µs avg** with the 1 s TTL cache (on harnesses that resolve it, the `max` is the one cold call that warms the entry; the remaining reads in the bench are the average). `render_prompt (default cwd+vcs+exit)` is **11.092 µs** at 1.2.2, with repeat runs from 11.07 to 12.04 µs — even with vcs in the default set, the cold-start budget is **0.2 % consumed**, and the 1.1.4 stdlib refresh moved it by ~0.3 µs (10.553 µs → 10.851 µs), i.e. noise. **1.1.5 note**: `cli_parse` is the cmdit adoption's measured cost — the hand-rolled walk it replaced benched **56 ns**, so this is a ~212× regression in isolation, ~98 % of it `cmdit_new` zeroing a 64-entry flag table for one flag. It sits **outside `render_prompt`** (which takes `side` as a parameter), so the gate below is unaffected, and against the ~940 µs the binary really spends per invocation an interleaved A/B of the 1.1.4 and 1.1.5 binaries measured **−15 / +1 / +11 µs** — below the noise floor. Accepted knowingly; see [ADR 0008](../adr/0008-cli-parsing-via-cmdit.md). **Resolved at 1.2.0**: cmdit 1.3.0 zeroes that table a word at a time, taking `cli_parse` from 11.20 µs to 0.99 µs. The bench-gate CI step is wired to fail above 5 ms; comfortable headroom. Per-release numbers append to [`benchmarks/history.csv`](../benchmarks/history.csv) for trend visibility — note that `bench-history.sh` silently recorded nothing between 0.9.0 and 1.1.4 (decimal-average rows failed its skip-filter; fixed in 1.1.4), so the CSV has no rows for the releases in that span.
 
-**On macOS at 1.7.0** (Apple M5 Pro, macOS 27.2.1): cold start **1,818 µs** with no config and **1,928 µs** with the largest theme, where an empty native program takes 1,766 µs. `render_prompt` 23.71 µs. 1.7.1 is flat against it, by interleaved runs. The table above is still the 1.6.0 Linux run.
+**On macOS at 1.7.0** (Apple M5 Pro, macOS 27.2.1): cold start **1,818 µs** with no config and **1,928 µs** with the largest theme, where an empty native program takes 1,766 µs. `render_prompt` 23.71 µs. 1.7.1 is flat against it, by interleaved runs. The table above is the 1.7.2 Linux run, and 1.7.2 is flat against 1.7.1 there by interleaved cold starts.
 
 ## Tests
 
-- `tests/commandress.tcyr` — **1,058 assertions across 303 tests** (on macOS, 1,058 pass and 1 more is skipped), including `render_prompt` byte for byte since 1.3.0: full M1–M7 coverage + the 1.1.9 config-parsing group (12 tests / 23 assertions: the forks' defects, plus the rules `src/config.cyr` keeps across the bayan swap) + the 1.1.5 CLI group (10 tests / 16 assertions over `src/cli.cyr`, driven through cmdit's pure `cmdit_parse_argv` core with synthetic argv — side mapping, the space-separated form, both degrade paths, help/version short-circuits, and a version-drift guard asserting `cmdrs_version()` equals the `VERSION` file) + M8 audit-fix additions for `sanitize_segment_output` (8 cases — F-1), cache hardening (2 cases — F-3/F-4/F-5: mode-0o600 stat-verify, symlink-swap refuses), `parse_last_exit` (6 cases — F-7), and `path_which_in` (3 cases — F-8 relative-rejected / dot-rejected / absolute-resolves-including-mixed). `cyrius test` green.
+- `tests/commandress.tcyr` — **1,063 assertions across 304 tests** (on macOS, 1 more is skipped), including `render_prompt` byte for byte since 1.3.0: full M1–M7 coverage + the 1.1.9 config-parsing group (12 tests / 23 assertions: the forks' defects, plus the rules `src/config.cyr` keeps across the bayan swap) + the 1.1.5 CLI group (10 tests / 16 assertions over `src/cli.cyr`, driven through cmdit's pure `cmdit_parse_argv` core with synthetic argv — side mapping, the space-separated form, both degrade paths, help/version short-circuits, and a version-drift guard asserting `cmdrs_version()` equals the `VERSION` file) + M8 audit-fix additions for `sanitize_segment_output` (8 cases — F-1), cache hardening (2 cases — F-3/F-4/F-5: mode-0o600 stat-verify, symlink-swap refuses), `parse_last_exit` (6 cases — F-7), and `path_which_in` (3 cases — F-8 relative-rejected / dot-rejected / absolute-resolves-including-mixed). `cyrius test` green.
 - `tests/commandress.bcyr` — per-segment + config + parser + full-prompt timings (above).
 - `tests/commandress.fcyr` — fuzz stub (no harness yet).
-- `scripts/smoke.sh` — runs the shipped binary on hostile input and takes a real cold start (1.2.3). Checks D-05 and D-06 since 1.5.3, `hostname` and `ulimit -f 0` since 1.7.0, and `leader` since 1.7.1. Runs on Linux and macOS.
+- `scripts/smoke.sh` — runs the shipped binary on hostile input and takes a real cold start (1.2.3). Checks D-05 and D-06 since 1.5.3, `hostname` and `ulimit -f 0` since 1.7.0, `leader` since 1.7.1, and a config with a BOM since 1.7.2. Asks the real `cyrius`, so it needs it on PATH. Runs on Linux and macOS.
 - `scripts/adapter-check.sh` — proves both adapters on real zsh and bash, 111 checks (1.2.3), and that a `leader` newline survives both (1.7.1). On bash before 4.4, which macOS ships, it reads the prompt an interactive shell paints.
 - `scripts/lock-check.sh` — regenerates `lib/` and the lock from the pins in a throwaway worktree of HEAD (1.2.3).
 - `scripts/agnos-boot-check.py` — boots `cmdrs --agnos` on the agnos kernel in QEMU under agnsh, types `cd` and `cmdrs`, and reads the prompt off the serial console: 30 checks over ext2 fixtures for every pin reader, a build for each source of the directory (`getcwd`#113, `$PWD`), and two broken builds of this tree as controls that must fail (1.6.0, ADR 0017). Local only: it needs a built agnos, gnoboot and an agnos-target agnsh. Passed on kernel 1.57.19 under agnsh 2.2.0.
@@ -171,9 +175,9 @@ External (non-AGNOS, third-party): none, and none planned. The 1.1.5 cmdit adopt
   - **Cyrius Item 8 (no stdlib `which()`) — CLOSED, and used.** cyrius 6.7.20 shipped `path_which`, and 1.7.0 calls it.
   - **Cyrius Item 4 (LSP transitive-include false positives on `src/render.cyr`) — still open.** The editor reports undefined `SGR_RESET` / `sgr_open_for` / `bayan_toml_*` when analysing the file standalone; the build is clean. Noise, not a defect.
 - **`vcs` renders empty on this repo at the default budget.** Measured 2026-11-06 on `sit` 1.13.3: `sit status` takes 350 ms here, clean or dirty, and 0.76 ms on a one-file repo, against the 5 ms budget. `budget_ms = 1000` shows `main*`. 1.5.2 behaves the same, and this is why `vcs_render` reads 65.6 µs at 1.5.3 against 8.4 µs at 1.5.2.
-- **`cyrius deps --locked` still exits 0 on a stale pin**, printing a `note:`. `scripts/lock-check.sh` catches it by regenerating, so this repo does not depend on it. Pinned upstream on the roadmap.
+- **`cyrius deps --locked` fails on a stale pin since cyrius 6.7.24.** Checked 2026-12-21: with the manifest moved and `lib/` and the lock left behind, it exits 1. `scripts/lock-check.sh` still regenerates and compares, because `--locked` alone missed more than this ([architecture 003](../architecture/003-cyrius-lock-shape.md) § 5).
 - **Single-bracket `[section]` config** is supported and documented in the getting-started guide. `[[section]]` stays canonical, because every theme and example uses it. The suite pins both.
-- **The macOS CI job has passed on a runner once, and it is flaky.** Its first run, 2026-12-20 at `f4e6bad`, stopped in `smoke.sh` on `hostname`, fixed in 1.7.0. 1.7.0's run at `abb4694` passed every step, the 5 ms cold-start gate included. 1.7.1's release gate at `d8188f8` stopped in `smoke.sh` again: the `cyrius_env` fallback has a fixed 5 ms budget, and a `/bin/sh` stand-in for `cyrius` missed it on all 20 tries. Under Unreleased the check asks the real toolchain instead, which has not run on a runner yet. macOS arm64 runners also queue for hours, which GitHub puts down to capacity.
+- **The macOS CI job passes on a runner.** Its first run, 2026-12-20 at `f4e6bad`, stopped in `smoke.sh` on `hostname`, fixed in 1.7.0, whose run passed. 1.7.1's first release run at `d8188f8` stopped in `smoke.sh` on a race: the `cyrius_env` fallback has a fixed 5 ms budget, and a `/bin/sh` stand-in for `cyrius` missed it on all 20 tries. With the check asking the real toolchain, CI and the release gate at `412bf69` passed on macOS. macOS arm64 runners can queue for hours, which GitHub puts down to capacity.
 - **The Linux CI job passes on a runner**, `smoke.sh` and its 5 ms gate included.
 
 ## Next

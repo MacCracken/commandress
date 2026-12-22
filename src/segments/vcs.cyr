@@ -7,8 +7,9 @@
 # Returns 0 (renders empty) when sit isn't on PATH, when sit exits
 # without output, when the watchdog times sit out, or when the output
 # doesn't start with the expected `On branch ` prefix. The empty render
-# covers: not a sit repo, sit not installed, sit errored, sit hung,
-# detached HEAD (no `On branch <name>` line). Per ADR 0004.
+# covers: not a sit repo, sit not installed, sit errored, sit hung. On a
+# detached HEAD `sit` 1.13.5 prints `On branch (detached)`, so that is what
+# renders. Per ADR 0004.
 #
 # Pre-v0.4.0 history: this file used to inline its own fork+pipe+
 # execve (`_vcs_capture`) to avoid lib/process.cyr::_exec3's byte-

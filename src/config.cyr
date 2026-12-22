@@ -737,6 +737,19 @@ fn config_load(path): i64 {
         return c;
     }
 
+    # A UTF-8 BOM, which some editors save, sat in front of the first table's header,
+    # and that whole table was lost with no warning (audit 2026-11-06, known gaps).
+    if (n >= 3) {
+        if (load8(buf) == 0xEF) {
+            if (load8(buf + 1) == 0xBB) {
+                if (load8(buf + 2) == 0xBF) {
+                    buf = buf + 3;
+                    n = n - 3;
+                }
+            }
+        }
+    }
+
     var doc = bayan_cyml_parse(buf, n);
     var hdr = bayan_cyml_doc_header(doc);
     var hlen = bayan_cyml_doc_header_len(doc);
